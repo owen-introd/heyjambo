@@ -5,16 +5,16 @@
 
 ## 1. Context
 
-The founder directed (D-7) a dedicated GitHub organization `heyjambo` on the Free plan with private repositories, MFA, branch protection, pull-request reviews, tests, dependency monitoring, secrets, CI/CD, AWS OIDC and deployment approvals. The existing website codebase is to be audited first. Candidate repositories are `heyjambo/jambo-platform`, `jambo-infrastructure`, `jambo-design-system` and `jambo-docs`; a monorepo is acceptable and redundant repositories are not. No JAMBO code may live in Introd or Elloe AI repositories, and the founder creates the organization.
+The founder directed (D-7) a dedicated GitHub organization `heyjambo` on the Free plan with private repositories, MFA, branch protection, pull-request reviews, tests, dependency monitoring, secrets, CI/CD, AWS OIDC and deployment approvals. The existing website codebase was to be audited first (none exists: the founder confirmed it is not built). Candidate repositories are `heyjambo/jambo-platform`, `jambo-infrastructure`, `jambo-design-system` and `jambo-docs`; a monorepo is acceptable and redundant repositories are not. No JAMBO code may live in Introd or Elloe AI repositories, and the founder creates the organization.
 
-**Current state.** The repository exists at `https://github.com/owen-introd/heyjambo`, which is **public** and under an account linked to Introd. The founder approved pushing to it. The organization `heyjambo` does not exist yet, and its name could not be checked because the GitHub API was blocked (HTTP 403). The existing website repository was not located.
+**Current state.** The repository exists at `https://github.com/owen-introd/heyjambo`, which is **public** and under an account linked to Introd. The founder approved pushing to it. The organization `heyjambo` does not exist yet, and its name could not be checked because the GitHub API was blocked (HTTP 403). There is no existing website repository: the storefront was built new in this monorepo as `apps/storefront`.
 
 **Conflict found.** GitHub's documentation (read during this work) lists protected branches and code owners among the Team-plan features for private repositories, and says Free users can configure environments (and so required reviewers) only for public repositories. So the Free plan, with private repositories, cannot enforce branch protection, required reviews or deployment approvals as D-7 asks. The documentation does not say whether branch protection rules are enforced or ignored on private repositories under a Free organization, whether secret scanning or push protection is free, or how many Actions minutes are included; these must be checked in the live organization.
 
 ## 2. Decision
 
 1. One organization, `heyjambo`, created by the founder, with two-factor authentication required and at least two owners.
-2. **One monorepo**, `jambo-platform`, holding `apps/`, `packages/`, `infra/` and `docs/`. A design system becomes a package inside it. The existing website repository is audited first and then either migrated into `apps/storefront` or kept as its own repository, decided from the audit.
+2. **One monorepo**, `jambo-platform`, holding `apps/`, `packages/`, `infra/` and `docs/`. A design system becomes a package inside it. The storefront lives in this monorepo as `apps/storefront`, because no separate website repository exists.
 3. The repository starts **private**. The current public repository is moved or transferred only with the founder's authorisation, and the public copy is then archived.
 4. Until the plan question below is decided, controls that do not depend on plan tier are in force: CI on every pull request, a history secret scan, Dependabot, CODEOWNERS file, OIDC roles that trust one repository and one environment, a manual-only deploy workflow gated by a `DEPLOY_ENABLED` variable, and a diff step before every deploy.
 5. **Decision needed from the founder** (see Alternatives): how to obtain enforced approvals before the first production deploy.
@@ -54,7 +54,7 @@ Free plan: $0. Team plan: a per-seat monthly charge to be confirmed, only with a
 
 - Founder: create the organization, enforce MFA, add a second owner, authorise the repository transfer or recreation, and decide the plan question.
 - GitHub App permission for Claude on only the chosen repository, if continued access is wanted.
-- The existing website repository, if one exists.
+- None: no separate website repository exists.
 
 ## 10. Implementation requirements
 
@@ -82,4 +82,4 @@ Free plan: $0. Team plan: a per-seat monthly charge to be confirmed, only with a
 - Create the organization at https://github.com/organizations/new (name `heyjambo` if free), enforce MFA, add a second owner.
 - Authorise moving `owen-introd/heyjambo` into the organization and making it private.
 - **Decide** the Free-plan conflict: stay on Free with procedural controls (recommended until production), or approve the Team plan's per-seat cost before the first production deploy.
-- Confirm whether an existing website repository exists, and give access to it.
+- None for the website: no separate repository exists.

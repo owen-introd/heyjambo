@@ -34,7 +34,7 @@ The founder directed (D-5) AWS as the primary cloud using existing credits, pref
 | ECS Fargate and ECR | Defer | No Core API code yet |
 | Cognito | Defer | Decide with the customer app's identity design |
 | KMS customer keys, AWS Backup | Defer | Default encryption and RDS automated backups suffice at launch |
-| Amplify | Decide after the website audit | |
+| Amplify | Decide with the launch-path decision; a static storefront favours S3 and CloudFront | |
 | Route 53 | Not used | DNS stays at Cloudflare |
 
 The network has public and isolated subnets, S3 and DynamoDB gateway endpoints, and **no NAT gateway**.
@@ -44,7 +44,7 @@ The network has public and isolated subnets, S3 and DynamoDB gateway endpoints, 
 **Account layout.** (a) One account for everything: simplest, weakest isolation. (b) Account per environment under Organizations: strongest isolation, more setup and overhead. (c) Chosen for launch: one dedicated account, environments isolated by stack, with a planned split.
 **Compute for the core API.** ECS Fargate versus Lambda for everything. Fargate is deferred because no Core API code exists yet; Lambda serves the two components that exist.
 **DNS.** Route 53 versus staying on Cloudflare. Staying costs nothing and avoids a risky migration of an existing zone.
-**Front-end hosting.** Amplify Hosting versus CloudFront with S3. Decided after the website audit.
+**Front-end hosting.** Amplify Hosting versus CloudFront with S3. A static storefront now exists, which favours S3 with CloudFront; decided with the launch-path decision (FA-036).
 
 ## 4. Rationale
 

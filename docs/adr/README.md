@@ -6,7 +6,7 @@ Status classes used everywhere: Designed, Implemented (local tests only), Config
 
 | ADR | Decision | Founder directive | Status |
 |---|---|---|---|
-| [ADR-001](ADR-001-headless-shopify.md) | Headless Shopify with Shopify-hosted checkout | D-1 | Accepted by founder directive (D-1). Implementation not verified. |
+| [ADR-001](ADR-001-headless-shopify.md) | Headless Shopify with Shopify-hosted checkout | D-1 | Accepted by founder directive (D-1). Storefront preview built; nothing deployed or connected to a store. |
 | [ADR-002](ADR-002-permanent-nfc-qr-urls.md) | Permanent NFC and QR URLs on a dedicated resolver | D-2 | Accepted by founder directive (D-2). Not deployed. Encoding gate CLOSED. |
 | [ADR-003](ADR-003-shopify-basic-and-payments.md) | Shopify Basic plan and Shopify Payments | D-3 | Accepted by founder directive (D-3). Nothing configured or verified. |
 | [ADR-004](ADR-004-shipstation-and-fulfillment.md) | ShipStation evaluation and Austin-first fulfillment | D-4 | Accepted by founder directive (D-4) as a trial only. Trial not started. |
