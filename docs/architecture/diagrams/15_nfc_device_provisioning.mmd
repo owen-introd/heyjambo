@@ -1,0 +1,16 @@
+%% STATUS: PROPOSED. Only the PUBLIC token and URL ever leave JAMBO. Claim secrets stay inside the platform.
+flowchart TB
+  REG["JAMBO registry mints batch: public tokens, no personal data"]:::proposed --> MAN["Supplier manifest CSV: token, URL, NDEF hex, lock flag, SHA-256"]:::proposed
+  MAN --> SUP["Supplier or Austin encodes NDEF URI and locks tags"]:::proposed
+  SUP --> RB["Readback file: token and chip UID per unit"]:::proposed
+  RB --> REC["Reconcile: missing, duplicate UID, unexpected token"]:::proposed
+  REC --> OK{"All clear?"}:::proposed
+  OK -- "No" --> QRT["Quarantine batch, supplier correction request"]:::proposed
+  OK -- "Yes" --> SMP["Sample read test on phones and on-metal and wrist samples"]:::proposed
+  SMP --> ACT["Devices set to qa_passed then in_stock"]:::proposed
+  CL["Claim codes generated and printed separately on inserts, only hashes stored"]:::proposed --> ACT
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

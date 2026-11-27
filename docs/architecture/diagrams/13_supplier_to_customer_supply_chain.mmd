@@ -1,0 +1,18 @@
+%% STATUS: PROPOSED. Supplier quotes and specs were not found in Drive: every supplier step below is a requirement to confirm with the founder's suppliers.
+flowchart LR
+  PO["Purchase order and spec sheet - founder approval"]:::proposed --> MFG["Factory production"]:::proposed
+  MFG --> PRV{"Provisioning mode"}:::proposed
+  PRV -- "Factory" --> ENC["Factory encodes and locks tags from JAMBO manifest"]:::proposed
+  PRV -- "Austin" --> BLK["Blank tags shipped, encoded in Austin"]:::proposed
+  ENC --> SQA["Supplier QA and readback file"]:::proposed
+  BLK --> SQA
+  SQA --> PSI["Pre-shipment inspection: sample read test, count, packaging"]:::proposed
+  PSI --> FRT["Freight and customs: HTS, duties, tariffs"]:::proposed
+  FRT --> RCV["Austin receiving into quarantine"]:::proposed
+  RCV --> INS["Inspection and manifest reconciliation"]:::proposed
+  INS --> ACT["Devices activated in registry, inventory released to sell"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

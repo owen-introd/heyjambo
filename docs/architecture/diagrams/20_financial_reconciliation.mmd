@@ -1,0 +1,18 @@
+%% STATUS: PROPOSED.
+flowchart TB
+  SP["Shopify Payments payouts"]:::proposed --> A2X["Settlement summary tool, for example A2X"]:::proposed
+  AZ["Amazon settlement reports"]:::proposed --> A2X
+  TK["TikTok Shop settlements"]:::proposed --> A2X
+  A2X --> ACC["Accounting: QuickBooks Online or Xero"]:::proposed
+  CORE["JAMBO Core: orders, refunds, shipments, commissions"]:::proposed --> CHK["Daily reconciliation checks"]:::proposed
+  SP --> CHK
+  AZ --> CHK
+  TK --> CHK
+  CHK --> EXC["Exceptions: missing payout, fee drift, refund mismatch, commission mismatch"]:::proposed
+  EXC --> OWN["Owner review in weekly close"]:::proposed
+  ACC --> RPT["P and L, sales tax, contribution margin by channel"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

@@ -1,0 +1,18 @@
+%% STATUS: PROPOSED. No cloud account exists or is authorized. Final host choice is ADR-015 and needs founder approval.
+flowchart TB
+  U["Customers and phones"]:::proposed --> CF["Cloudflare: DNS already there, WAF, CDN"]:::proposed
+  CF --> W["Edge worker: /t/ resolver plus key-value store"]:::proposed
+  CF --> SHP["Shopify storefront and checkout"]:::proposed
+  CF --> API["JAMBO Core API and workers: one container service, two processes"]:::proposed
+  API --> PG[("Managed PostgreSQL with point-in-time recovery")]:::proposed
+  API --> OBJ[("Object storage for artwork")]:::proposed
+  API --> SEC["Secret store"]:::proposed
+  API --> MON["Error tracking, uptime checks, log drain"]:::proposed
+  SHP -->|"webhooks"| API
+  GH["GitHub Actions"]:::proposed --> API
+  GH --> W
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

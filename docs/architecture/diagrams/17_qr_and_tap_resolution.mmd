@@ -1,0 +1,20 @@
+%% STATUS: PROPOSED. Same resolver for NFC and QR. It must keep working if JAMBO Core is down.
+flowchart TB
+  T["GET host/t/token from NFC or QR"]:::proposed --> V{"Token format and check char valid?"}:::proposed
+  V -- "No" --> NF["Generic hello page, 404 status"]:::proposed
+  V -- "Yes" --> KV[("Edge key-value store: token to destination record")]:::proposed
+  KV --> H{"Record found?"}:::proposed
+  H -- "No" --> NF
+  H -- "Yes" --> ST{"Device state"}:::proposed
+  ST -- "claimed or active, public profile" --> PF["302 to /u/slug"]:::proposed
+  ST -- "shipped or delivered" --> CL["302 to /claim/token"]:::proposed
+  ST -- "lost" --> LO["302 to lost-device page"]:::proposed
+  ST -- "suspended" --> PA["302 to paused page"]:::proposed
+  ST -- "stock, returned, reset" --> HE["302 to generic hello page"]:::proposed
+  CORE["JAMBO Core publishes record changes through the outbox"]:::proposed --> KV
+  T -. "log tap: hashed IP, user-agent class, country, counter" .-> AN["Tap analytics"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

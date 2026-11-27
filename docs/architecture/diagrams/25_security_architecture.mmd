@@ -1,0 +1,32 @@
+%% STATUS: PROPOSED.
+flowchart TB
+  subgraph PUBZ["Zone 1: public internet"]
+    PH["Phone tap or QR"]:::proposed
+    PV["Providers sending webhooks"]:::proposed
+  end
+  subgraph EDGE["Zone 2: edge"]
+    WAF["WAF and rate limits"]:::proposed
+    RES["Resolver: token only, no PII"]:::proposed
+  end
+  subgraph APPZ["Zone 3: application"]
+    RX["Webhook receiver: HMAC check before parsing"]:::proposed
+    API["API: auth, RBAC, input validation"]:::proposed
+    WK["Workers"]:::proposed
+  end
+  subgraph DATAZ["Zone 4: data"]
+    PG[("PostgreSQL: encrypted, least privilege roles")]:::proposed
+    SEC["Secret store: no secrets in repo or logs"]:::proposed
+  end
+  PH --> WAF --> RES
+  PV --> WAF --> RX
+  RES --> API
+  RX --> WK
+  API --> PG
+  WK --> PG
+  WK --> SEC
+  CHK["Card data never enters: Shopify hosted checkout only"]:::proposed -.-> API
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

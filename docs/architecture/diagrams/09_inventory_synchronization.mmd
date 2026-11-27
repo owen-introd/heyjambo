@@ -1,0 +1,21 @@
+%% STATUS: PROPOSED. Phase 1 uses Shopify as the only inventory record; the ledger arrives with the second channel (ADR-009).
+flowchart TB
+  PO["Purchase order"]:::proposed --> RCV["Receive in Austin: units land in QUARANTINE"]:::proposed
+  RCV --> INS["Inspection: pass to on-hand, fail to write-off or RMA"]:::proposed
+  INS --> OH["On-hand sellable"]:::proposed
+  OH --> ATP["ATP = on-hand minus reservations minus safety stock, capped per channel"]:::proposed
+  ATP --> BUF["Publish quantity = ATP times one minus buffer"]:::proposed
+  BUF --> S1["Shopify"]:::proposed
+  BUF --> S2["TikTok Shop"]:::proposed
+  BUF --> S3["Amazon"]:::proposed
+  BUF --> S4["Meta catalog"]:::proposed
+  S1 --> ORD["Orders return as reservations"]:::proposed
+  S2 --> ORD
+  S3 --> ORD
+  ORD --> ATP
+  CC["Cycle count: physical count wins, variance logged"]:::proposed --> OH
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

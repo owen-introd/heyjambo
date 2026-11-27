@@ -1,0 +1,4 @@
+BEGIN;
+INSERT INTO public.t_claims(id) SELECT id FROM jambo.claim_outbox(5);
+UPDATE jambo.outbox SET status='done' WHERE id IN (SELECT id FROM public.t_claims) AND status='pending';
+COMMIT;

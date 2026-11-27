@@ -1,0 +1,22 @@
+%% STATUS: PROPOSED, Phase 3. TikTok fulfillment mandate is UNVERIFIED and sources conflict: confirm in Seller Center before launch.
+flowchart LR
+  TT["TikTok Shop Seller Center"]:::proposed
+  APP["Option A: official Shopify TikTok channel app"]:::proposed
+  API["Option B: Partner API adapter in JAMBO Core"]:::proposed
+  SH["Shopify catalog and inventory"]:::proposed
+  CORE["JAMBO Core canonical orders"]:::proposed
+  LOG["TikTok logistics or approved shipping app: labels and tracking pushed via API"]:::proposed
+  AF["TikTok affiliate and creator commissions: paid by TikTok"]:::proposed
+  TT <--> APP
+  APP <--> SH
+  SH <--> CORE
+  TT <-.-> API
+  API <-.-> CORE
+  CORE --> LOG
+  LOG -->|"tracking within the platform deadline"| TT
+  TT --> AF
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

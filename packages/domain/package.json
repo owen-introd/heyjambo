@@ -1,0 +1,16 @@
+{
+  "name": "@jambo/domain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reference implementation of JAMBO order, inventory, webhook, device and artwork logic. Locally unit-tested only. NOT deployed. NOT connected to Shopify, Amazon, TikTok or any production system.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:db": "bash test/db/run.sh",
+    "gen:transitions": "node scripts/gen-transitions.mjs > sql/002_order_transitions.sql",
+    "simulate": "node scripts/run-simulator.mjs"
+  },
+  "dependencies": { "qrcode-generator": "2.0.4" },
+  "devDependencies": { "jsqr": "1.4.0" }
+}

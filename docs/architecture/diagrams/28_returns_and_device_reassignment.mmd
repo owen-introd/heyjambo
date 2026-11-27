@@ -1,0 +1,16 @@
+%% STATUS: PROPOSED. Reset logic is CODE IMPLEMENTED and locally tested (scenario 12).
+flowchart TB
+  RQ["Return requested within policy window"]:::proposed --> RMA["RMA issued, label created"]:::proposed
+  RMA --> RCV["Received in Austin: device state returned"]:::proposed
+  RCV --> UN["Revoke: owner unbound, profile binding removed, old claim invalid, generation plus 1"]:::proposed
+  UN --> INS{"Inspect and test tap"}:::proposed
+  INS -- "fail" --> SCR["Scrap or supplier RMA"]:::proposed
+  INS -- "pass" --> QA["Reset then qa_passed"]:::proposed
+  QA --> STK["Back to stock with a new claim code"]:::proposed
+  RCV --> RF["Refund triggered: order refunded, commission reversed, inventory restocked after inspection"]:::proposed
+  STK --> RS["Approved resale as new claim cycle"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

@@ -1,0 +1,45 @@
+# NOTE: this workflow has NOT been executed yet (no GitHub repository existed when it was written).
+# Treat the first run as its test. Action versions should be reviewed and pinned by SHA before production use.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/domain/package-lock.json
+      - run: npm --prefix packages/domain ci
+      - run: npm test
+      - run: npm --prefix packages/domain audit --omit=dev
+  database:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PostgreSQL 16 client and server tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-contrib
+          sudo pg_ctlcluster $(ls /usr/lib/postgresql) main start
+      - run: npm --prefix packages/domain ci
+      - run: sudo -E env "PATH=$PATH" npm run test:db
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

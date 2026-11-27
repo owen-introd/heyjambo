@@ -1,0 +1,19 @@
+%% STATUS: PROPOSED.
+flowchart TB
+  O["Order ready to fulfill"]:::proposed --> T{"Personalized?"}:::proposed
+  T -- "No: Signature Card, Dot, Band" --> PK["Pick from bin"]:::proposed
+  T -- "Yes: Custom Card" --> AA{"Artwork approved?"}:::proposed
+  AA -- "No" --> HOLD["Hold: reminders at 24h and 72h"]:::proposed
+  AA -- "Yes" --> PRT["Print partner produces cards"]:::proposed
+  PRT --> QC["QC: scan QR, tap NFC, compare to approved proof"]:::proposed
+  QC --> PK
+  PK --> PACK["Pack: product, insert, claim code if gift"]:::proposed
+  PACK --> LBL["Batch label purchase in ShipStation"]:::proposed
+  LBL --> SHIP["Carrier pickup or drop-off"]:::proposed
+  SHIP --> TRK["Tracking written back to channel and Core"]:::proposed
+  TRK --> DEV["Device marked shipped: claim becomes possible"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

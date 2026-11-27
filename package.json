@@ -1,0 +1,11 @@
+{
+  "name": "jambo",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "HeyJambo Inc. monorepo. Proprietary. License is a founder and counsel decision.",
+  "scripts": {
+    "test": "npm --prefix packages/domain test",
+    "test:db": "npm --prefix packages/domain run test:db"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,18 @@
+%% STATUS: PROPOSED. Exactly one commission winner per order.
+flowchart LR
+  L["Creator link click"]:::proposed --> AT["Attribution engine"]:::proposed
+  CD["Creator discount code at checkout"]:::proposed --> AT
+  TA["TikTok affiliate order on TikTok Shop"]:::proposed --> AT
+  CB["Shopify Collabs"]:::proposed --> AT
+  AT --> R{"Precedence"}:::proposed
+  R -- "1 TikTok-native on TikTok orders" --> PT["Paid by TikTok, JAMBO pays nothing"]:::proposed
+  R -- "2 code" --> PJ["JAMBO commission ledger"]:::proposed
+  R -- "3 last link in 30 days" --> PJ
+  PJ --> HOLD["Hold period, refunds void commission"]:::proposed
+  HOLD --> PAY["Payout via Collabs or manual batch"]:::proposed
+  PAY --> RPT["Creator dashboard and reconciliation"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

@@ -1,0 +1,5 @@
+# Set real owners after the HeyJambo organization exists, then enable 'Require review from Code Owners'.
+# Example (replace with real handles or teams):
+# *                 @HEYJAMBO_ORG/founders
+# /db/              @HEYJAMBO_ORG/founders
+# /docs/adr/        @HEYJAMBO_ORG/founders

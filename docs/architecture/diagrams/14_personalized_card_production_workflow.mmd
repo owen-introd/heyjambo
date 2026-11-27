@@ -1,0 +1,21 @@
+%% STATUS: PROPOSED. Artwork engine is CODE IMPLEMENTED and locally tested; the logo is embedded unchanged and the QR comes from a deterministic encoder. No generative model touches either.
+sequenceDiagram
+  actor C as Customer
+  participant S as Shopify checkout
+  participant P as Personalization portal
+  participant G as Deterministic artwork engine
+  participant R as Print partner
+  participant Q as Austin QC
+  C->>S: buy Custom Card
+  S->>P: order webhook, magic link by email
+  C->>P: name, title, company, approved logo, layout
+  P->>G: fields plus approved logo hash plus device tag URL
+  G-->>P: proof SVG version 1 with hash
+  P->>C: preview proof
+  C->>P: approve - version becomes immutable
+  P->>R: print-ready PDF plus approved hash
+  R-->>Q: printed cards
+  Q->>Q: scan QR, tap NFC, compare to proof
+  Q->>P: pass: mark produced, bind device to order line
+  Note over P: any edit after approval creates version 2 and needs new approval
+

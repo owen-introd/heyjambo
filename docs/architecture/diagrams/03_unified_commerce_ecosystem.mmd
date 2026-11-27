@@ -1,0 +1,34 @@
+%% STATUS: PROPOSED.
+flowchart LR
+  subgraph CH["Sales channels"]
+    A1["HeyJambo.com via Shopify"]:::proposed
+    A2["TikTok Shop"]:::proposed
+    A3["Amazon"]:::proposed
+    A4["Instagram and Facebook shops"]:::proposed
+    A5["Wholesale and events"]:::proposed
+  end
+  SP["Shopify: catalog, price, checkout, payments, direct orders"]:::proposed
+  CORE["JAMBO Core: canonical orders, inventory ledger, routing, reconciliation"]:::proposed
+  subgraph FU["Fulfillment"]
+    F1["Austin"]:::proposed
+    F2["3PL"]:::proposed
+    F3["Amazon MCF"]:::proposed
+  end
+  PLAT["JAMBO platform: devices, profiles, tap resolver, personalization"]:::proposed
+  FIN["Accounting and payouts"]:::proposed
+  A1 --> SP
+  A2 --> CORE
+  A3 --> CORE
+  A4 --> SP
+  A5 --> SP
+  SP <--> CORE
+  CORE --> F1
+  CORE --> F2
+  CORE --> F3
+  CORE <--> PLAT
+  CORE --> FIN
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

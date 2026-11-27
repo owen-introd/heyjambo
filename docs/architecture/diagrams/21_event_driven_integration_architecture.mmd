@@ -1,0 +1,19 @@
+%% STATUS: PROPOSED design. Inbox, outbox, retry, dead-letter and replay are CODE IMPLEMENTED and locally tested.
+flowchart LR
+  P["Providers: Shopify, Amazon, TikTok, ShipStation"]:::proposed --> RX["Webhook receiver"]:::proposed
+  RX -->|"verify HMAC, reject bad"| IB[("Inbox: unique provider plus delivery id")]:::proposed
+  IB --> Q["Queue"]:::proposed
+  Q --> H["Idempotent handlers"]:::proposed
+  H --> DB[("PostgreSQL")]:::proposed
+  H --> OB[("Outbox")]:::proposed
+  OB --> AD["Provider adapters: rate-limit aware"]:::proposed
+  AD --> P
+  H -. "fail after N tries" .-> DLQ["Dead-letter queue"]:::proposed
+  DLQ --> RP["Operator replay after fix"]:::proposed
+  RP --> Q
+  AD -. "429 Retry-After pauses the provider queue" .-> OB
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

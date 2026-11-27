@@ -1,0 +1,53 @@
+%% STATUS: PROPOSED. Nothing below is built or configured yet.
+flowchart TB
+  subgraph L1["Layer 1 Customer experience"]
+    SF["Storefront heyjambo.com"]:::proposed
+    PR["Public profiles and tap pages"]:::proposed
+    CP["Customer portal: claim, profile, personalization"]:::proposed
+    CR["Creator portal"]:::proposed
+  end
+  subgraph L2["Layer 2 External channels"]
+    SH["Shopify"]:::proposed
+    AM["Amazon"]:::proposed
+    TT["TikTok Shop"]:::proposed
+    MT["Instagram and Facebook"]:::proposed
+    GM["Google Merchant Center"]:::proposed
+  end
+  subgraph L3["Layer 3 Commerce orchestration - JAMBO Core"]
+    ING["Order ingestion and validation"]:::proposed
+    INV["Inventory ledger and ATP"]:::proposed
+    RTE["Routing and fulfillment assignment"]:::proposed
+    REC["Reconciliation"]:::proposed
+  end
+  subgraph L4["Layer 4 Proprietary platform"]
+    ID["Identity and profiles"]:::proposed
+    DEV["Device registry and activation"]:::proposed
+    RES["Tap and QR resolver at the edge"]:::proposed
+    PZ["Personalization service"]:::proposed
+  end
+  subgraph L5["Layer 5 Fulfillment"]
+    AU["Austin self-fulfillment"]:::proposed
+    SS["ShipStation and carriers"]:::proposed
+    TP["3PL"]:::proposed
+    MCF["Amazon MCF and FBA"]:::proposed
+  end
+  subgraph L6["Layer 6 Data and intelligence"]
+    PG[("PostgreSQL")]:::proposed
+    EV["Event log and analytics"]:::proposed
+  end
+  subgraph L7["Layer 7 Security and infrastructure"]
+    SEC["Secrets, RBAC, monitoring, backups, CI/CD"]:::proposed
+  end
+  L1 --> L2
+  L2 --> L3
+  L3 --> L4
+  L3 --> L5
+  L3 --> L6
+  L4 --> L6
+  L7 -.-> L3
+  L7 -.-> L4
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

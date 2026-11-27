@@ -1,0 +1,47 @@
+%% STATUS: GENERATED from ref-impl/src/orders.js (CODE IMPLEMENTED, unit-tested). Not deployed. exception and on_hold edges omitted for readability.
+stateDiagram-v2
+  [*] --> received
+  received --> validated
+  received --> cancelled
+  validated --> payment_confirmed
+  validated --> cancelled
+  payment_confirmed --> awaiting_personalization
+  payment_confirmed --> awaiting_stock
+  payment_confirmed --> allocated
+  payment_confirmed --> cancelled
+  awaiting_stock --> allocated
+  awaiting_stock --> cancelled
+  awaiting_personalization --> awaiting_artwork_approval
+  awaiting_personalization --> cancelled
+  awaiting_artwork_approval --> allocated
+  awaiting_artwork_approval --> awaiting_stock
+  awaiting_artwork_approval --> awaiting_personalization
+  awaiting_artwork_approval --> cancelled
+  allocated --> ready_to_fulfill
+  allocated --> awaiting_stock
+  allocated --> cancelled
+  ready_to_fulfill --> in_fulfillment
+  ready_to_fulfill --> cancelled
+  in_fulfillment --> partially_shipped
+  in_fulfillment --> shipped
+  in_fulfillment --> cancelled
+  partially_shipped --> shipped
+  partially_shipped --> refund_pending
+  shipped --> delivered
+  shipped --> return_requested
+  shipped --> refund_pending
+  delivered --> completed
+  delivered --> return_requested
+  delivered --> refund_pending
+  completed --> return_requested
+  completed --> refund_pending
+  return_requested --> returned
+  return_requested --> completed
+  returned --> refund_pending
+  returned --> refunded
+  refund_pending --> refunded
+  cancelled --> refund_pending
+  cancelled --> refunded
+  refunded --> [*]
+  note right of received : Any non-terminal state can move to on_hold or exception with a reason
+  note right of refunded : Terminal. exception and on_hold resume at a recovery state

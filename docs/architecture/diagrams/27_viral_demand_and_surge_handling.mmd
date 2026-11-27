@@ -1,0 +1,19 @@
+%% STATUS: PROPOSED. Numbers come from the capacity simulator and are assumptions to be replaced with measurements.
+flowchart TB
+  SP["Viral spike: 1,000 or 5,000 orders in 24 hours"]:::proposed --> ABS["Shopify checkout absorbs traffic"]:::proposed
+  ABS --> WH["Webhooks queued durably before processing"]:::proposed
+  WH --> WK["Workers drain at provider-safe rate"]:::proposed
+  WK --> AT{"ATP available?"}:::proposed
+  AT -- "Yes" --> AL["Allocated"]:::proposed
+  AT -- "No" --> AS["awaiting_stock: preorder or backorder messaging"]:::proposed
+  AL --> BL["Backlog dashboard: orders, age, SLA breach"]:::proposed
+  AS --> BL
+  BL --> TR{"Triggers: 80 percent of daily capacity, backlog over 1 day, breach over 5 percent"}:::proposed
+  TR -- "fired" --> OV["Add temp staff, move non-personalized to 3PL or MCF, pause ads or promo"]:::proposed
+  TR -- "clear" --> NM["Normal operations"]:::proposed
+  BL --> CM["Customer banner and email: honest ship-by dates"]:::proposed
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

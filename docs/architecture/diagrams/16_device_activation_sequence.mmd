@@ -1,0 +1,25 @@
+%% STATUS: PROPOSED. Claim rules are CODE IMPLEMENTED and locally tested (nfc.js).
+sequenceDiagram
+  actor U as Customer
+  participant T as Tag or QR
+  participant E as Edge resolver
+  participant W as Claim page
+  participant C as JAMBO Core
+  U->>T: tap phone or scan
+  T-->>E: GET /t/public-token
+  E-->>U: 302 to claim page, state shipped or delivered
+  U->>W: open claim page
+  W->>U: sign in or create account by email link
+  U->>W: authenticated
+  W->>C: claim with customer id, optional claim code
+  C->>C: device shipped or delivered? order owner matches or code valid? attempts under limit?
+  alt authorized
+    C-->>W: device claimed, ownership recorded
+    W->>U: create or select profile
+    U->>W: choose profile
+    W->>C: bind device to profile, state active
+    C-->>U: tap now opens your profile
+  else not authorized
+    C-->>W: generic failure, attempt counted, lockout after 5
+  end
+

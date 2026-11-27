@@ -1,0 +1,34 @@
+%% STATUS: PROPOSED. Admin API version must be pinned and upgraded quarterly (2026-10 listed as latest stable; verify).
+flowchart LR
+  subgraph SHP["Shopify store"]
+    TH["Online Store theme and checkout"]:::proposed
+    AD["Admin GraphQL API"]:::proposed
+    WH["Webhooks"]:::proposed
+    BU["Shopify Bundles and inventory"]:::proposed
+    CO["Collabs and discount codes"]:::proposed
+    FL["Shopify Flow"]:::proposed
+  end
+  subgraph CORE["JAMBO Core"]
+    RX["Webhook receiver: verify HMAC, store, ack fast"]:::proposed
+    QU["Queue and workers"]:::proposed
+    GC["Admin API client: cost-aware, backoff"]:::proposed
+    OB["Outbox"]:::proposed
+  end
+  SS["ShipStation"]:::proposed
+  EM["Klaviyo marketing"]:::proposed
+  AN["GA4, Meta Pixel and CAPI, TikTok pixel"]:::proposed
+  WH -->|"orders, refunds, inventory, fulfillments"| RX
+  RX --> QU
+  QU --> GC
+  GC --> AD
+  QU --> OB
+  OB --> SS
+  OB --> EM
+  TH --> AN
+  FL -. optional .-> RX
+  CO --> QU
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

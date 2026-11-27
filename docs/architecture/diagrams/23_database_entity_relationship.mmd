@@ -1,0 +1,28 @@
+%% STATUS: Schema is CODE IMPLEMENTED and executed on local PostgreSQL 16 (sql/001_schema.sql). NOT deployed.
+erDiagram
+  CUSTOMER ||--o{ SALES_ORDER : places
+  CHANNEL ||--o{ SALES_ORDER : source
+  SALES_ORDER ||--|{ ORDER_LINE : contains
+  SALES_ORDER ||--o{ ORDER_EVENT : audit
+  SALES_ORDER ||--o{ SHIPMENT : ships
+  SHIPMENT ||--|{ SHIPMENT_LINE : includes
+  ORDER_LINE ||--o{ SHIPMENT_LINE : fulfilled_by
+  SKU ||--o{ ORDER_LINE : sold_as
+  SKU ||--o{ BUNDLE_COMPONENT : bundle
+  SKU ||--o{ INVENTORY_LEVEL : stocked
+  LOCATION ||--o{ INVENTORY_LEVEL : holds
+  ORDER_LINE ||--o{ INVENTORY_RESERVATION : reserves
+  INVENTORY_LEVEL ||--o{ INVENTORY_RESERVATION : against
+  ORDER_LINE ||--o| PERSONALIZATION : customized
+  PERSONALIZATION ||--o{ ARTWORK_VERSION : versions
+  ORDER_LINE ||--o| DEVICE : bound
+  PROVISIONING_BATCH ||--o{ DEVICE : produced
+  CUSTOMER ||--o{ DEVICE : owns
+  DEVICE ||--o| DEVICE_PROFILE_BINDING : bound_to
+  PROFILE ||--o{ DEVICE_PROFILE_BINDING : shows
+  CUSTOMER ||--o{ PROFILE : owns
+  DEVICE ||--o{ TAP_EVENT : tapped
+  CREATOR ||--o{ COMMISSION_LEDGER : earns
+  SALES_ORDER ||--o{ COMMISSION_LEDGER : generates
+  SALES_ORDER ||--o{ PAYMENT : paid_by
+  SALES_ORDER ||--o{ REFUND : refunded_by

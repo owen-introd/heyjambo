@@ -1,0 +1,19 @@
+%% STATUS: PROPOSED, Phase 3. In-app Shops checkout was retired 2025-09-04: checkout happens on the website.
+flowchart LR
+  SH["Shopify catalog"]:::proposed
+  APP["Facebook and Instagram sales channel app"]:::proposed
+  CM["Meta Commerce Manager catalog"]:::proposed
+  IG["Instagram and Facebook shops and ads"]:::proposed
+  WEB["heyjambo.com checkout"]:::proposed
+  PX["Meta Pixel plus Conversions API with shared event_id"]:::proposed
+  SH --> APP
+  APP --> CM
+  CM --> IG
+  IG -->|"tap Checkout on website"| WEB
+  WEB --> PX
+  PX -->|"deduplicated purchase"| CM
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

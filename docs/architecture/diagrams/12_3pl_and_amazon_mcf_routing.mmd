@@ -1,0 +1,24 @@
+%% STATUS: PROPOSED. Routing rules are CODE IMPLEMENTED (router.js, unit-tested); provider capability flags are assumptions until contracted.
+flowchart TB
+  S["Canonical order"]:::proposed --> R1{"Personalized line?"}:::proposed
+  R1 -- "Yes" --> AU["Austin only"]:::proposed
+  R1 -- "No" --> R2{"Marketplace-mandated logistics?"}:::proposed
+  R2 -- "Yes" --> R3["Providers with that marketplace label API only"]:::proposed
+  R2 -- "No" --> R4["All providers"]:::proposed
+  R3 --> F["Filter: stock at provider, capacity left today, ship-by deadline reachable"]:::proposed
+  R4 --> F
+  F --> C{"Any eligible?"}:::proposed
+  C -- "No" --> EX["Exception queue and alert"]:::proposed
+  C -- "Yes" --> P["Pick lowest cost, then fastest, then id"]:::proposed
+  P --> A1["Austin"]:::proposed
+  P --> A2["3PL"]:::proposed
+  P --> A3["Amazon MCF"]:::proposed
+  A1 -->|"reject or outage"| RT["Retry, then reroute excluding failed provider"]:::proposed
+  A2 --> RT
+  A3 --> RT
+  RT --> F
+
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

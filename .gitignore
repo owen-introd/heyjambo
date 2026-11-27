@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+out/
+coverage/
+.DS_Store
+.wrangler/
+.dev.vars

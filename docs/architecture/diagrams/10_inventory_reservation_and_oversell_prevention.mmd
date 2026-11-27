@@ -1,0 +1,23 @@
+%% STATUS: PROPOSED design. Reservation logic is CODE IMPLEMENTED and tested on local PostgreSQL 16 only (see TEST_REPORT).
+sequenceDiagram
+  participant CH as Channel webhook
+  participant IN as Inbox
+  participant W as Worker
+  participant DB as PostgreSQL
+  participant PB as Publisher
+  CH->>IN: order event with delivery id
+  IN->>IN: verify signature, dedupe on provider and delivery id
+  IN->>W: enqueue, acknowledge in under 1 second
+  W->>DB: BEGIN
+  W->>DB: lock inventory rows in SKU order, FOR UPDATE
+  DB-->>W: on-hand, reserved, safety stock
+  alt ATP and channel cap sufficient for every component
+    W->>DB: insert reservation rows, increment reserved
+    W->>DB: COMMIT
+    W->>PB: new ATP
+  else any component short
+    W->>DB: ROLLBACK, nothing partially reserved
+    W->>DB: order state awaiting_stock, visible in backlog
+  end
+  Note over DB: CHECK reserved <= on_hand makes overselling a database error
+

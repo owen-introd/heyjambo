@@ -1,0 +1,2 @@
+\set r random(1, 2000000000)
+select public.test_reserve_one(:r, 'DOT', 1, 'tiktok', 1::smallint);
