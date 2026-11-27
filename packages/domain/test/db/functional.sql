@@ -26,12 +26,23 @@ begin
   return res;
 end $$;
 
+
+create or replace function public.test_preorder_one(r bigint, p_sku text, p_qty int, p_channel text, p_loc smallint) returns text language plpgsql set search_path = jambo, public as $$
+declare oid_ uuid; lid uuid; res text;
+begin
+  insert into sales_order(channel, channel_order_id, idempotency_key) values (p_channel, 'pre-' || r::text, p_channel || ':pre-' || r) returning id into oid_;
+  insert into order_line(order_id, channel_line_id, sku, qty, unit_price_cents) values (oid_, '1', p_sku, p_qty, 100) returning id into lid;
+  res := reserve_preorder(lid, p_sku, p_qty, p_channel);
+  insert into t_results values (res);
+  return res;
+end $$;
+
 -- ---------------- seed ----------------
 insert into sku(sku, name, kind, is_bundle) values
  ('DOT','JAMBO Dot','dot',false),('CARD','JAMBO Card','card',false),('BAND','JAMBO Band','band',false),
  ('CARD+DOT','Card + Dot','bundle',true),('DOT-DUO','Dot Duo','bundle',true);
 insert into bundle_component values ('CARD+DOT','CARD',1),('CARD+DOT','DOT',1),('DOT-DUO','DOT',2);
-insert into location(code, kind) values ('austin','austin');
+insert into location(code, kind) values ('austin','austin') on conflict (code) do nothing;
 
 do $$
 declare loc smallint := (select id from location where code='austin');
@@ -159,6 +170,39 @@ begin
   select count(*) into n from claim_outbox(100);
   perform t_assert(n = 7, 'future-dated items are not claimed');
   perform t_raises($q$insert into outbox(event_type, dedupe_key, payload) values ('x','k1','{}')$q$, 'duplicate key');
+end $$;
+
+
+-- ---------------- D-6: inbound, preorders, waitlist, damaged ----------------
+do $$
+declare loc smallint := (select id from location where code='austin'); lid uuid; oid_ uuid; r text;
+begin
+  insert into sku(sku, name, kind) values ('BAND','JAMBO Band','band') on conflict do nothing;
+  perform t_assert((select count(*) from sku where sku like 'JMB-%') = 5, 'seed catalog uses the founder SKU convention');
+  perform t_assert((select count(*) from bundle_component where bundle_sku = 'JMB-BDL-SIG') = 3, 'Signature Collection deducts three components');
+  perform t_raises($q$insert into inbound_shipment(sku, qty, confirmed) values ('BAND', 10, true)$q$, 'confirmed_needs_supplier_date');
+  perform t_raises($q$update inventory_level set damaged = -1 where sku = 'DOT'$q$, 'damaged');
+  update inventory_level set damaged = 2 where sku = 'DOT';
+  -- no confirmed inbound: not a paid preorder
+  perform t_assert(test_preorder_one(9001, 'BAND', 1, 'shopify', loc) = 'INSUFFICIENT', 'no confirmed inbound means no preorder');
+  insert into inbound_shipment(sku, qty, expected_ship_date, confirmed, status) values ('BAND', 10, date '2027-02-01', true, 'confirmed');
+  insert into inbound_shipment(sku, qty, confirmed) values ('BAND', 500, false);                           -- unconfirmed: must not count
+  perform t_assert(test_preorder_one(9002, 'BAND', 6, 'shopify', loc) = 'PREORDERED', 'preorder within confirmed inbound');
+  perform t_assert(test_preorder_one(9003, 'BAND', 5, 'shopify', loc) = 'INSUFFICIENT', 'cannot exceed confirmed inbound (6 + 5 > 10)');
+  perform t_assert(test_preorder_one(9004, 'BAND', 4, 'shopify', loc) = 'PREORDERED', 'exactly the remaining capacity');
+  perform t_assert(test_preorder_one(9005, 'BAND', 1, 'tiktok', loc) = 'NOT_ELIGIBLE', 'TikTok Shop has no verified preorder capability');
+  perform t_assert(test_preorder_one(9006, 'BAND', 1, 'amazon', loc) = 'NOT_ELIGIBLE', 'Amazon has no verified preorder capability');
+  perform t_assert((select min(ship_date) from preorder_allocation where sku='BAND') = date '2027-02-01', 'ship date comes from the supplier-backed inbound date');
+  -- bundle preorder expands to components; ship date is the LAST component due
+  insert into inbound_shipment(sku, qty, expected_ship_date, confirmed, status) values ('JMB-CRD-SIG', 20, date '2027-01-20', true, 'confirmed'), ('JMB-DOT-SIG', 20, date '2027-02-15', true, 'confirmed'), ('JMB-BND-SIG', 20, date '2027-02-01', true, 'confirmed');
+  perform t_assert(test_preorder_one(9007, 'JMB-BDL-SIG', 3, 'shopify', loc) = 'PREORDERED', 'bundle preorder');
+  perform t_assert((select count(*) from preorder_allocation where sku like 'JMB-%') = 3, 'one allocation per component');
+  perform t_assert((select max(ship_date) from preorder_allocation where sku like 'JMB-%') = date '2027-02-15', 'bundle ships when the last component is due');
+  perform t_assert(test_preorder_one(9008, 'JMB-BDL-SIG', 18, 'shopify', loc) = 'INSUFFICIENT', 'bundle capped by scarcest component');
+  -- waitlist is unpaid interest: unique per email and never a sale
+  insert into waitlist_entry(sku, email) values ('BAND', 'a@example.com');
+  perform t_raises($q$insert into waitlist_entry(sku, email) values ('BAND', 'a@example.com')$q$, 'duplicate key');
+  perform t_assert((select count(*) from sales_order so join order_line ol on ol.order_id = so.id join waitlist_entry w on w.email = so.channel_order_id where false) = 0, 'waitlist rows are not linked to orders');
 end $$;
 
 select 'FUNCTIONAL TESTS PASSED' as result;

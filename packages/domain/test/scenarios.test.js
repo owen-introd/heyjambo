@@ -7,7 +7,7 @@ import { createHmac } from 'node:crypto';
 import { normalizeShopifyOrder, ingest, transition, addShipment } from '../src/orders.js';
 import { InventoryBook, InsufficientStock } from '../src/inventory.js';
 import { WebhookInbox, Outbox, verifyShopifyHmac, RateLimited, TokenBucket } from '../src/webhooks.js';
-import { newDevice, deviceTransition, issueClaim, claimDevice, resetReturnedDevice, buildTagUrl } from '../src/nfc.js';
+import { newDevice, deviceTransition, issueClaim, claimDevice, resetReturnedDevice, buildTagUrl, bindProfile } from '../src/nfc.js';
 import { resolveTap } from '../src/resolver.js';
 import { routeOrder } from '../src/router.js';
 import { commissionCents } from '../src/attribution.js';
@@ -138,7 +138,8 @@ test('Scenario 11 (component level) - knowing only the public NFC/QR URL does no
   const url = buildTagUrl(device.token);
   const registry = new Map([[device.token, device]]);
   const tap = resolveTap(url.split('/t/')[1], registry, new Map());
-  assert.equal(tap.action, 'claim_prompt');                          // the tap only leads to a page that demands sign-in or a claim code
+  assert.equal(tap.location, `https://hello.heyjambo.com/activate?t=${device.token}`);
+  assert.equal(tap.action, 'activate');                          // the tap only leads to a page that demands sign-in or a claim code
   assert.ok(!JSON.stringify(tap).includes(code) && !JSON.stringify(tap).includes(device.claim.hash));
   assert.throws(() => claimDevice(device, { customerId: 'attacker' }), /claim failed/);
   assert.throws(() => claimDevice(device, { customerId: 'attacker', code: 'GUESSGUESSGUESS0' }), /claim failed/);
@@ -151,9 +152,10 @@ test('Scenario 11 (component level) - knowing only the public NFC/QR URL does no
 test('Scenario 12 (component level) - a returned device is revoked, reset and cannot be claimed with the old code', () => {
   const { device, code } = shippedDevice();
   let d = claimDevice(device, { customerId: 'owner1', orderOwnerId: 'owner1' });
+  d = bindProfile(d, { ownerId: 'owner1', profileId: 'p1' });      // device-to-profile association
   const profiles = new Map([['owner1', { slug: 'amara', public: true }]]);
   const registry = new Map([[d.token, d]]);
-  assert.equal(resolveTap(d.token, registry, profiles).location, 'https://heyjambo.com/u/amara');
+  assert.equal(resolveTap(d.token, registry, profiles).location, 'https://hello.heyjambo.com/u/amara');
   d = deviceTransition(d, 'returned');
   registry.set(d.token, d);
   assert.equal(resolveTap(d.token, registry, profiles).action, 'hello');   // the old owner's profile is no longer reachable from this device

@@ -1,38 +1,49 @@
 # JAMBO
 
-Monorepo for HeyJambo Inc. commerce, device and profile infrastructure. Private. This repository is separate from, and must never import code from or push to, any Introd or Elloe AI repository.
+HeyJambo Inc. platform: permanent NFC and QR resolution, device lifecycle, inventory and preorders, and the integration layer around a headless Shopify store.
+
+> **This repository is currently PUBLIC** and lives under a personal-organisation account. The intended home is a private repository in a dedicated `heyjambo` GitHub organization (see `docs/adr/ADR-007-github-organization.md`). Until it is moved, **never commit financial, supplier, customer, identity or credential material here.** Code, tests, infrastructure definitions and architecture decisions only.
 
 ## Status (honest)
 
 | Class | State |
 |---|---|
-| Architecture designed | Yes: see `docs/adr` and `docs/architecture`. Full package: the Drive folder "12 - Technology Architecture & Infrastructure" |
-| Code implemented | `packages/domain` only, locally tested (64 unit and scenario tests, PostgreSQL 16 suite) |
-| Integration configured / Sandbox verified / Production deployed / Production verified | **None** |
+| Designed | Yes. Seven ADRs in `docs/adr`, diagrams in `docs/architecture` |
+| Implemented (local tests only) | Domain logic, permanent resolver, webhook receiver, storefront client, SQL schema, AWS CDK stacks |
+| Configured | **None.** No Shopify, ShipStation, AWS, DNS or marketplace account was accessible |
+| Sandbox tested / Production deployed / Production verified | **None.** Nothing is deployed. No AWS resource exists. No chip has been encoded |
 
 ## Layout
 
 ```
-apps/            edge-resolver, core-api, core-worker, portal   (placeholders, not built)
-packages/domain  orders, inventory, webhooks, devices, artwork, routing, attribution, simulator + PostgreSQL schema and tests
-docs/adr         architecture decision records (all Proposed until the founder approves)
-docs/architecture/diagrams   28 Mermaid sources (see the Drive package for rendered copies)
-infra/           deployment configuration (empty)
+apps/edge-resolver      hello.heyjambo.com resolver (CloudFront -> API Gateway -> Lambda -> DynamoDB)
+apps/webhook-receiver   api.heyjambo.com webhook intake (verify HMAC, enqueue to SQS, acknowledge fast)
+apps/core-api, core-worker, portal   not built (placeholders)
+packages/domain         tokens, device lifecycle, orders, inventory and preorders, webhooks, artwork, simulator, PostgreSQL schema and tests
+packages/storefront-client   headless Shopify Storefront API client (mock-tested only)
+infra                   AWS CDK (JavaScript): foundation, certificates, resolver, platform stacks
+brand                   SHA-256 hash lock for the approved logos (hashes only, no logo files)
+docs                    ADRs, diagrams, Shopify import draft
+scripts                 Lambda bundler, brand verifier and tests
 ```
 
 ## Develop
 
 ```bash
-npm --prefix packages/domain ci
-npm test                  # 64 tests, no network, no secrets
-npm run test:db           # needs local PostgreSQL 16 and root (uses runuser -u postgres)
+npm ci && npm --prefix packages/domain ci
+npm test                         # unit and scenario tests, no network, no secrets
+node --test scripts/test/*.test.mjs   # brand hash lock and Shopify catalog consistency
+npm run test:db                  # needs local PostgreSQL 16 (uses runuser -u postgres)
+npm --prefix infra ci && npm run build:lambdas && npm --prefix infra test   # offline infrastructure assertions
+npm run synth                    # synthesize every CloudFormation template locally (no AWS account needed)
 ```
 
-## Rules (enforced in review)
+## Rules
 
-1. Branch from `main`, open a pull request, get a review. Nothing is pushed to `main` directly.
-2. No secrets, tokens, customer data or production exports in the repository. CI runs a secret scan.
-3. Never claim a capability is done beyond its real class: Architecture designed, Code implemented, Integration configured, Sandbox verified, Production deployed, Production verified.
-4. No irreversible production change and no purchase or marketplace agreement without the founder's written approval.
-5. The tap and QR URL (ADR-006) is permanent once chips are encoded. Do not change its format.
-6. No generative model redraws a logo or QR code. Artwork is deterministic.
+1. Branch from `main`, open a pull request, get a review. Do not push to `main` directly. (Enforcement depends on the GitHub plan: see ADR-007.)
+2. No secrets, tokens, customer data or exports in the repository. CI scans the full history.
+3. Report status with the six classes only. Never claim more than the evidence shows.
+4. No irreversible production change, purchase, agreement or marketplace listing without the founder's written approval.
+5. The tap and QR URL format is permanent (ADR-002). Old tokens must always resolve.
+6. A logo is never redrawn or regenerated. `node scripts/verify-brand.mjs` enforces the approved hashes.
+7. No JAMBO code in Introd or Elloe AI repositories.

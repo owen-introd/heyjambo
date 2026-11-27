@@ -1,0 +1,64 @@
+# STATUS: written, NEVER run. No AWS account, role or credential has been verified to exist.
+# Manual only (workflow_dispatch). Authenticates with short-lived GitHub OIDC tokens: there are NO stored AWS keys anywhere.
+# Refuses to run until the repository variable DEPLOY_ENABLED=true is set (done deliberately by the founder once the AWS account,
+# the foundation stack, CDK bootstrap and the GitHub environment exist). See docs/runbooks/deploy.md.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment: { description: "Target environment", type: choice, options: [staging, prod], required: true }
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    if: ${{ vars.DEPLOY_ENABLED == 'true' && (inputs.environment == 'staging' || github.ref == 'refs/heads/main') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm --prefix packages/domain ci && npm --prefix infra ci
+      - run: npm test && node --test scripts/test/*.test.mjs
+      - run: npm run build:lambdas && npm --prefix infra test
+  diff:
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm --prefix infra ci && npm run build:lambdas
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Show exactly what would change
+        working-directory: infra
+        run: npx cdk diff --all -c env=${{ inputs.environment }} -c githubRepo=${{ github.repository }} -c alertEmail=${{ vars.ALERT_EMAIL }}
+  deploy:
+    needs: diff
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}   # on a plan that supports it, required reviewers on this environment are the human approval gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm --prefix infra ci && npm run build:lambdas
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Deploy (CloudFormation rolls back automatically on failure)
+        working-directory: infra
+        run: npx cdk deploy --all --require-approval never -c env=${{ inputs.environment }} -c githubRepo=${{ github.repository }} -c alertEmail=${{ vars.ALERT_EMAIL }}
+      - name: Post-deploy smoke test of the resolver (an unknown token must fail soft, never 5xx or unreachable)
+        run: |
+          host="${{ inputs.environment == 'prod' && 'hello.heyjambo.com' || format('hello-{0}.heyjambo.com', inputs.environment) }}"
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://${host}/t/00000000000000000000000000" || echo 000)
+          echo "GET /t/<unknown token> on ${host} -> ${code}"
+          case "$code" in 2??|3??|404) exit 0 ;; *) echo "::error::resolver smoke test failed (${code}); this requires the DNS CNAME to exist"; exit 1 ;; esac

@@ -15,6 +15,7 @@ echo "== apply schema =="
 PSQL < "$ROOT/sql/001_schema.sql"
 (cd "$ROOT" && node scripts/gen-transitions.mjs) | diff -q - "$ROOT/sql/002_order_transitions.sql" >/dev/null && echo "transitions file is in sync with src/orders.js"
 PSQL < "$ROOT/sql/002_order_transitions.sql"
+PSQL < "$ROOT/sql/003_seed_catalog.sql"
 
 echo "== functional tests =="
 PSQL -t < "$HERE/functional.sql" | grep -q "FUNCTIONAL TESTS PASSED" && echo "functional tests passed (schema constraints, triggers, reservations, immutability, idempotency)"
@@ -68,6 +69,23 @@ do $$ begin
   if (select count(*) from public.t_claims) <> 200 then raise exception 'some outbox rows were never claimed'; end if;
 end $$;
 SQL
+
+echo "== concurrency test D: 640 concurrent preorder attempts against 100 confirmed inbound units =="
+PSQL <<'SQL'
+set search_path = jambo, public;
+truncate public.t_results; delete from preorder_allocation; delete from inbound_shipment where sku = 'DOT';
+insert into inbound_shipment(sku, qty, expected_ship_date, confirmed, status) values ('DOT', 100, date '2027-03-01', true, 'confirmed');
+SQL
+PG pgbench -n -c 16 -j 4 -t 40 -f "$W/preorder.pgb" "$DB" | grep -E "number of transactions (actually processed|failed)|failed"
+PSQL -t -A <<'SQL'
+set search_path = jambo, public;
+select 'D results: ' || count(*) filter (where result='PREORDERED') || ' PREORDERED / ' || count(*) filter (where result='INSUFFICIENT') || ' INSUFFICIENT' from public.t_results;
+do $$ begin
+  if (select count(*) from public.t_results where result='PREORDERED') <> 100 then raise exception 'PREORDER OVERSELL: expected exactly 100 preorders'; end if;
+  if (select coalesce(sum(qty),0) from preorder_allocation where sku='DOT' and status='open') <> 100 then raise exception 'preorder allocation drift'; end if;
+end $$;
+SQL
+
 echo "== scenario 14: backup, restore, verify =="
 bash "$HERE/recovery.sh"
 echo "ALL DATABASE TESTS PASSED"

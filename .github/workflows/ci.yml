@@ -1,5 +1,4 @@
-# NOTE: this workflow has NOT been executed yet (no GitHub repository existed when it was written).
-# Treat the first run as its test. Action versions should be reviewed and pinned by SHA before production use.
+# STATUS: written, NOT yet executed on GitHub. The first run is its test. Review and pin action versions by commit SHA before production use.
 name: ci
 on:
   pull_request:
@@ -7,39 +6,63 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   unit:
+    name: unit
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: packages/domain/package-lock.json
+        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\npackages/domain/package-lock.json\ninfra/package-lock.json" }
+      - run: npm ci
       - run: npm --prefix packages/domain ci
       - run: npm test
+      - name: Brand integrity and Shopify catalog consistency
+        run: node --test scripts/test/*.test.mjs
       - run: npm --prefix packages/domain audit --omit=dev
   database:
+    name: database
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install PostgreSQL 16 client and server tools
+        with: { node-version: 22 }
+      - name: Install PostgreSQL 16
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql postgresql-contrib
           sudo pg_ctlcluster $(ls /usr/lib/postgresql) main start
       - run: npm --prefix packages/domain ci
       - run: sudo -E env "PATH=$PATH" npm run test:db
-  secret-scan:
+  infra:
+    name: infra (offline synth, no AWS access)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm --prefix infra ci
+      - run: npm run build:lambdas
+      - run: npm --prefix infra test
+      - name: Synthesize all stacks
+        run: npm --prefix infra run synth
+      - name: Lint CloudFormation
+        run: |
+          pip install cfn-lint
+          cfn-lint -i W3005 infra/cdk.out/*.template.json
+  secret-scan:
+    name: secret-scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # The gitleaks CLI is MIT-licensed. (gitleaks-action needs a paid licence on organisation repositories, so it is not used.)
+      - name: Scan full history with gitleaks
+        run: |
+          curl -sSL -o gl.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          tar -xzf gl.tgz gitleaks
+          ./gitleaks detect --source . --redact --exit-code 1

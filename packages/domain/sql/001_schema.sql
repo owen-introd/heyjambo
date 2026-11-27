@@ -62,7 +62,8 @@ create table inventory_level (
   sku text not null references sku(sku),
   location_id smallint not null references location(id),
   on_hand int not null default 0 check (on_hand >= 0),           -- inspected, sellable physical units
-  quarantined int not null default 0 check (quarantined >= 0),   -- received, not yet inspected / blocked
+  quarantined int not null default 0 check (quarantined >= 0),   -- received, not yet inspected / blocked (status: under quality inspection)
+  damaged int not null default 0 check (damaged >= 0),           -- written off as damaged
   reserved int not null default 0 check (reserved >= 0),
   safety_stock int not null default 0 check (safety_stock >= 0),
   updated_at timestamptz not null default now(),
@@ -236,6 +237,73 @@ begin
    where sku = p_sku and location_id = p_location;
   if not found then raise exception 'no inventory row'; end if;
   insert into inventory_ledger(sku, location_id, delta_on_hand, reason, ref) values (p_sku, p_location, p_pass, 'inspection_pass', p_ref);
+end $$;
+
+
+-- ---------- D-6: confirmed inbound, controlled preorders, waitlist --------------------------------------------------------
+-- A paid preorder is only possible when supplier-confirmed inbound stock with a supplier-backed date exists and capacity remains.
+-- Without that, the customer joins the WAITLIST: unpaid interest that is never counted as a sale.
+create table inbound_shipment (
+  id uuid primary key default gen_random_uuid(),
+  sku text not null references sku(sku),
+  qty int not null check (qty > 0),
+  expected_ship_date date,
+  confirmed boolean not null default false,
+  supplier_ref text,
+  status text not null default 'planned' check (status in ('planned','confirmed','in_transit','received','cancelled')),
+  created_at timestamptz not null default now(),
+  constraint confirmed_needs_supplier_date check (not confirmed or expected_ship_date is not null)
+);
+create table channel_preorder_policy (
+  channel text primary key references channel(code),
+  enabled boolean not null default false,          -- Amazon and TikTok stay false until their preorder rules and seller eligibility are verified
+  verified_by text, verified_at timestamptz
+);
+insert into channel_preorder_policy(channel, enabled, verified_by, verified_at)
+  select code, code = 'shopify', case when code = 'shopify' then 'founder directive D-6, 2026-11-27' end, case when code = 'shopify' then now() end from channel;
+create table preorder_allocation (
+  id uuid primary key default gen_random_uuid(),
+  order_line_id uuid not null references order_line(id) on delete cascade,
+  sku text not null references sku(sku),
+  qty int not null check (qty > 0),
+  channel text not null references channel(code),
+  status text not null default 'open' check (status in ('open','allocated','cancelled')),
+  ship_date date not null,
+  created_at timestamptz not null default now()
+);
+create index preorder_open_idx on preorder_allocation(sku) where status = 'open';
+create table waitlist_entry (
+  id bigserial primary key, sku text not null references sku(sku), email text not null,
+  created_at timestamptz not null default now(), notified_at timestamptz, unique (sku, email)
+);
+
+-- Atomic controlled preorder. Locks per SKU in sorted order (no deadlocks). Returns PREORDERED, INSUFFICIENT or NOT_ELIGIBLE.
+create function reserve_preorder(p_order_line uuid, p_sku text, p_qty int, p_channel text)
+returns text language plpgsql set search_path = jambo, public as $$
+declare comp record; cap int; ok boolean; shipd date;
+begin
+  if p_qty < 1 then raise exception 'qty must be positive'; end if;
+  select enabled into ok from channel_preorder_policy where channel = p_channel;
+  if not coalesce(ok, false) then return 'NOT_ELIGIBLE'; end if;
+  for comp in
+    select coalesce(bc.component_sku, p_sku) as sku, coalesce(bc.qty, 1) * p_qty as need
+    from (select 1) one left join bundle_component bc on bc.bundle_sku = p_sku order by 1
+  loop
+    perform pg_advisory_xact_lock(hashtext('preorder:' || comp.sku));
+    select coalesce(sum(qty), 0) into cap from inbound_shipment where sku = comp.sku and confirmed and status in ('confirmed','in_transit');
+    cap := cap - coalesce((select sum(qty) from preorder_allocation where sku = comp.sku and status = 'open'), 0);
+    if cap < comp.need then return 'INSUFFICIENT'; end if;
+  end loop;
+  with comps as (select coalesce(bc.component_sku, p_sku) as sku from (select 1) one left join bundle_component bc on bc.bundle_sku = p_sku)
+  select max(d) into shipd from (select min(i.expected_ship_date) d from inbound_shipment i join comps c on c.sku = i.sku
+                                  where i.confirmed and i.status in ('confirmed','in_transit') group by i.sku) x;   -- a bundle ships when its LAST component is due
+  for comp in
+    select coalesce(bc.component_sku, p_sku) as sku, coalesce(bc.qty, 1) * p_qty as need
+    from (select 1) one left join bundle_component bc on bc.bundle_sku = p_sku order by 1
+  loop
+    insert into preorder_allocation(order_line_id, sku, qty, channel, ship_date) values (p_order_line, comp.sku, comp.need, p_channel, shipd);
+  end loop;
+  return 'PREORDERED';
 end $$;
 
 -- ---------- personalization / artwork --------------------------------------------------------------------------------

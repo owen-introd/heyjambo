@@ -1,0 +1,11 @@
+{
+  "name": "@jambo/webhook-receiver",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable webhook intake for api.heyjambo.com: verify signature, enqueue to SQS, acknowledge fast. Local tests only until deployed.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node ../../scripts/bundle.mjs apps/webhook-receiver/src/index.js apps/webhook-receiver/dist/index.mjs"
+  }
+}

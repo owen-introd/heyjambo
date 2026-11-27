@@ -1,0 +1,11 @@
+{
+  "name": "@jambo/edge-resolver",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Permanent NFC and QR resolver for hello.heyjambo.com. Independently deployable on AWS (CloudFront, API Gateway HTTP API, Lambda, DynamoDB). Local tests only until deployed.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node ../../scripts/bundle.mjs apps/edge-resolver/src/index.js apps/edge-resolver/dist/index.mjs"
+  }
+}

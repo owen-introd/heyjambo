@@ -1,0 +1,8 @@
+{
+  "name": "@jambo/storefront-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless Shopify Storefront API client for heyjambo.com. Catalog, cart and Shopify-hosted checkout hand-off. Tested against mocks only: NOT verified against a live store.",
+  "scripts": { "test": "node --test test/*.test.js" }
+}

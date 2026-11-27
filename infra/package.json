@@ -1,0 +1,9 @@
+{
+  "name": "@jambo/infra",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AWS CDK (JavaScript) infrastructure for the JAMBO platform. Synthesized locally only: NOTHING is deployed.",
+  "scripts": { "synth": "cdk synth --quiet -c env=prod -c githubRepo=OWNER/REPO", "test": "node test/synth.test.cjs" },
+  "dependencies": { "aws-cdk-lib": "^2.200.0", "constructs": "^10.4.2" },
+  "devDependencies": { "aws-cdk": "^2.1000.0" }
+}

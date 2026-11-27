@@ -1,3 +1,22 @@
 # infra
 
-**Status: nothing deployed.** Cloudflare (Wrangler) configuration and, later, managed Postgres and container host configuration live here. See docs/adr ADR-015. No secrets in this directory, ever.
+AWS CDK (JavaScript) for the JAMBO platform (ADR-005).
+
+**Status: Implemented (synthesised and linted locally). NOTHING IS DEPLOYED.** No AWS account, credit or credential was verified.
+
+| Stack | Contents |
+|---|---|
+| `jambo-foundation` (once per account) | Budgets at $50, $75, $100; Cost Anomaly Detection; CloudTrail; GitHub OIDC deploy roles |
+| `jambo-<env>-certificates` | ACM certificate for the hello and api hostnames (DNS validation at Cloudflare) |
+| `jambo-<env>-resolver` | DynamoDB route table, resolver Lambda, HTTP API, CloudFront, alarms, optional WAF |
+| `jambo-<env>-platform` | SQS queues with DLQs, 15-minute reconcile schedule, artwork bucket, webhook receiver, optional PostgreSQL |
+
+Production uses `hello.heyjambo.com` and `api.heyjambo.com`. Other environments use `hello-<env>.heyjambo.com` and `api-<env>.heyjambo.com`.
+
+```bash
+npm ci && npm run build:lambdas        # from the repository root first
+npm test                               # offline assertions, no AWS account needed
+npx cdk synth -c env=prod -c githubRepo=ORG/REPO -c foundation=true
+```
+
+Deploy only through `.github/workflows/deploy.yml` after the founder completes the steps in the action register. No secrets in this directory, ever.

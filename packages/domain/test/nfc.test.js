@@ -18,13 +18,18 @@ test('public tokens are unique, valid, and checksum-protected', () => {
   assert.equal(isValidToken('lowercase-is-invalid'), false);
 });
 
-test('tag URL gate accepts only https://heyjambo.com/t/<token>', () => {
+test('tag URL gate accepts only https://hello.heyjambo.com/(t|q)/<token>', () => {
   const t = generatePublicToken();
   assert.equal(assertSafeTagUrl(buildTagUrl(t)), true);
+  assert.equal(buildTagUrl(t), `https://hello.heyjambo.com/t/${t}`);
+  assert.equal(buildTagUrl(t, 'qr'), `https://hello.heyjambo.com/q/${t}`);
+  assert.equal(assertSafeTagUrl(buildTagUrl(t, 'qr')), true);
+  assert.throws(() => buildTagUrl(t, 'sms'), /kind/);
   for (const bad of [
-    `http://heyjambo.com/t/${t}`, `https://evil.example/t/${t}`, `https://heyjambo.com/t/${t}?email=a@b.com`, `https://heyjambo.com/t/${t}#x`,
-    `https://user:pw@heyjambo.com/t/${t}`, `https://heyjambo.com:8443/t/${t}`, 'https://heyjambo.com/t/12345', 'https://heyjambo.com/order/1001',
-    `jambo://t/${t}`, 'not a url',
+    `http://hello.heyjambo.com/t/${t}`, `https://evil.example/t/${t}`, `https://hello.heyjambo.com/t/${t}?email=a@b.com`, `https://hello.heyjambo.com/t/${t}#x`,
+    `https://user:pw@hello.heyjambo.com/t/${t}`, `https://hello.heyjambo.com:8443/t/${t}`, 'https://hello.heyjambo.com/t/12345', 'https://hello.heyjambo.com/order/1001',
+    `https://heyjambo.com/t/${t}`,   // the main website host is NOT the permanent tap host
+    `https://hello.heyjambo.com/x/${t}`, `jambo://t/${t}`, 'not a url',
   ]) assert.throws(() => assertSafeTagUrl(bad), undefined, bad);
 });
 
@@ -40,7 +45,8 @@ test('NDEF URI record has the correct bytes, round-trips, and fits NTAG213 (144 
   const tlv = buildType2Tlv(ndef);
   assert.equal(tlv[0], 0x03); assert.equal(tlv[1], ndef.length); assert.equal(tlv.at(-1), 0xfe);
   assert.equal(fitsChip('NTAG213', tlv), true);
-  assert.ok(tlv.length <= 60, `tlv ${tlv.length} bytes`);
+  assert.ok(tlv.length <= 64, `tlv ${tlv.length} bytes`);
+  assert.throws(() => buildNdefUri(buildTagUrl(token, 'qr')), /QR/);   // QR paths are never written to chips
   assert.equal(t.length, 25);
 });
 

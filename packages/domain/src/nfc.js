@@ -32,29 +32,36 @@ export function isValidToken(token) {
   return typeof token === 'string' && TOKEN_RE.test(token) && checkChar(token.slice(0, 25)) === token[25];
 }
 
-export const PUBLIC_HOSTS = Object.freeze(['heyjambo.com']);
+// Approved permanent URL architecture (founder decision D-2, 2026-11-27):
+//   NFC  https://hello.heyjambo.com/t/{token}     QR  https://hello.heyjambo.com/q/{token}
+//   activation https://hello.heyjambo.com/activate   profiles https://hello.heyjambo.com/u/{username}
+export const PUBLIC_HOST = 'hello.heyjambo.com';
+export const PUBLIC_HOSTS = Object.freeze([PUBLIC_HOST]);
+export const TAG_PATH = Object.freeze({ nfc: 't', qr: 'q' });
 
-export function buildTagUrl(token, host = 'heyjambo.com') {
+export function buildTagUrl(token, kind = 'nfc', host = PUBLIC_HOST) {
   if (!isValidToken(token)) throw new Error('invalid token');
   if (!PUBLIC_HOSTS.includes(host)) throw new Error('host not allowed');
-  return `https://${host}/t/${token}`;
+  if (!TAG_PATH[kind]) throw new Error('kind must be nfc or qr');
+  return `https://${host}/${TAG_PATH[kind]}/${token}`;
 }
 
-/** Hard gate: the only thing allowed in a public NFC/QR record is https://<allowed host>/t/<valid token>. */
+/** Hard gate: the only thing allowed in a public NFC/QR record is https://hello.heyjambo.com/(t|q)/<valid token>. */
 export function assertSafeTagUrl(url) {
   let u;
   try { u = new URL(url); } catch { throw new Error('not a URL'); }
   if (u.protocol !== 'https:') throw new Error('must be https (custom schemes are not read by iPhone background tag reading)');
   if (!PUBLIC_HOSTS.includes(u.hostname)) throw new Error('host not allowed');
   if (u.search || u.hash || u.username || u.password || u.port) throw new Error('no query, fragment, credentials or port allowed');
-  const m = /^\/t\/([^/]+)$/.exec(u.pathname);
-  if (!m || !isValidToken(m[1])) throw new Error('path must be /t/<valid public token>');
+  const m = /^\/(t|q)\/([^/]+)$/.exec(u.pathname);
+  if (!m || !isValidToken(m[2])) throw new Error('path must be /t/<valid public token> or /q/<valid public token>');
   return true;
 }
 
 /** NDEF short record, well-known URI type, https:// abbreviated with prefix code 0x04. */
 export function buildNdefUri(url) {
   assertSafeTagUrl(url);
+  if (!new URL(url).pathname.startsWith('/t/')) throw new Error('NFC records use the /t/ path; /q/ is reserved for printed QR codes');
   const rest = Buffer.from(url.slice('https://'.length), 'utf8');
   const payload = Buffer.concat([Buffer.from([0x04]), rest]);
   return Buffer.concat([Buffer.from([0xd1, 0x01, payload.length, 0x55]), payload]);
@@ -97,13 +104,14 @@ export const DEVICE_STATES = Object.freeze({
   allocated: ['shipped', 'in_stock', 'quarantined'],
   shipped: ['delivered', 'claimed', 'returned', 'lost'],
   delivered: ['claimed', 'returned', 'lost'],
-  claimed: ['active', 'returned', 'lost', 'suspended'],
-  active: ['suspended', 'lost', 'returned'],
-  suspended: ['active', 'returned', 'scrapped'],
-  lost: ['active', 'scrapped'],
+  claimed: ['active', 'returned', 'lost', 'suspended', 'revoked'],
+  active: ['suspended', 'lost', 'returned', 'revoked'],
+  suspended: ['active', 'returned', 'scrapped', 'revoked'],
+  lost: ['active', 'scrapped', 'revoked'],
   returned: ['reset', 'scrapped', 'quarantined'],
   reset: ['qa_passed', 'scrapped'],
   quarantined: ['qa_passed', 'scrapped', 'programmed'],
+  revoked: ['scrapped', 'quarantined'],
   scrapped: [],
 });
 
@@ -114,7 +122,7 @@ export function deviceTransition(device, to, ctx = {}) {
 
 export function newDevice({ type, chip, batchId }, rng = randomBytes) {
   const token = generatePublicToken(rng);
-  return { token, type, chip, batchId, state: 'registered', ownerId: null, generation: 1, claim: null, history: [] };
+  return { token, type, chip, batchId, state: 'registered', ownerId: null, profileId: null, generation: 1, claim: null, transfer: null, replacedBy: null, history: [] };
 }
 
 // ---- claim secrets (never in the NFC record) --------------------------------------------------------------------
@@ -154,11 +162,67 @@ export function claimDevice(device, { customerId, orderOwnerId = null, code = nu
   return claimed;
 }
 
+// ---- ownership transfer, revocation and replacement (D-2) ---------------------------------------------------------
+/** Associate a device with a profile. Only the verified owner may bind, and only while the device is claimed or active. */
+export function bindProfile(device, { ownerId, profileId }) {
+  if (!['claimed', 'active'].includes(device.state)) throw new Error('device not bindable in state ' + device.state);
+  if (!ownerId || device.ownerId !== ownerId) throw new Error('only the verified owner can bind a profile');
+  const moved = { ...device, profileId };
+  return device.state === 'claimed' ? deviceTransition(moved, 'active') : moved;
+}
+
+/** Owner starts a transfer: a single-use, expiring transfer code is issued (stored as a salted hash). */
+export function initiateTransfer(device, { ownerId, now = Date.now(), ttlMs = 72 * 3600 * 1000 }, rng = randomBytes) {
+  if (!['claimed', 'active'].includes(device.state)) throw new Error('device not transferable in state ' + device.state);
+  if (!ownerId || device.ownerId !== ownerId) throw new Error('only the verified owner can transfer');
+  const code = generateClaimCode(rng);
+  const salt = rng(16).toString('hex');
+  return { device: { ...device, transfer: { salt, hash: hashClaim(code, salt), attempts: 0, lockedUntil: 0, expiresAt: now + ttlMs } }, code };
+}
+
+/** New owner accepts. Code is single-use, expires, and is rate limited. Old owner and old profile binding are removed. */
+export function acceptTransfer(device, { newOwnerId, code, now = Date.now() }) {
+  const t = device.transfer;
+  if (!t) throw new Error('no transfer pending');
+  if (t.lockedUntil > now) throw new Error('transfer temporarily locked');
+  if (t.expiresAt < now) throw new Error('transfer expired');
+  if (!newOwnerId || newOwnerId === device.ownerId) throw new Error('new owner must differ from current owner');
+  const h = Buffer.from(hashClaim(String(code || ''), t.salt));
+  const ok = h.length === Buffer.from(t.hash).length && timingSafeEqual(h, Buffer.from(t.hash));
+  if (!ok) {
+    const attempts = t.attempts + 1;
+    const err = new Error('transfer failed');
+    err.updated = { ...device, transfer: { ...t, attempts, lockedUntil: attempts >= 5 ? now + 15 * 60 * 1000 : 0 } };
+    throw err;
+  }
+  return { ...device, ownerId: newOwnerId, profileId: null, transfer: null, generation: device.generation + 1,
+    history: [...device.history, { from: device.state, to: device.state, at: new Date(now).toISOString(), actor: 'transfer', note: 'ownership transferred' }] };
+}
+
+/** Revoke: the device stops resolving to any profile. Used for theft, fraud, or recalled hardware. Reversible only by ops via reset. */
+export function revokeDevice(device, { reason, actor = 'ops' }) {
+  if (!reason) throw new Error('revocation requires a reason');
+  const next = deviceTransition(device, 'revoked', { actor });
+  return { ...next, profileId: null, claim: null, transfer: null, revokeReason: reason };
+}
+
+/** Replacement: owner proves ownership of the OLD device; the NEW (unclaimed, shipped or delivered) device inherits ownership and profile; the old device is revoked. */
+export function replaceDevice(oldDevice, newDevice, { ownerId, reason = 'replacement' }) {
+  if (!oldDevice.ownerId || oldDevice.ownerId !== ownerId) throw new Error('only the verified owner can replace a device');
+  if (!['shipped', 'delivered'].includes(newDevice.state)) throw new Error('replacement device must be shipped or delivered and unclaimed');
+  if (newDevice.ownerId) throw new Error('replacement device is already owned');
+  const profileId = oldDevice.profileId;
+  const revoked = revokeDevice(oldDevice, { reason, actor: 'replacement' });
+  let fresh = deviceTransition({ ...newDevice, ownerId, claim: null }, 'claimed');
+  if (profileId) fresh = deviceTransition({ ...fresh, profileId }, 'active');
+  return { old: { ...revoked, replacedBy: newDevice.token }, replacement: fresh };
+}
+
 /** Returned-device reset: unlink owner, invalidate old claim, bump generation, require fresh QA. Token stays (it is printed on the product). */
 export function resetReturnedDevice(device, rng = randomBytes) {
   if (device.state !== 'returned') throw new Error('only returned devices can be reset');
   const base = deviceTransition(device, 'reset');
-  const { device: withClaim, code } = issueClaim({ ...base, ownerId: null, generation: device.generation + 1 }, rng);
+  const { device: withClaim, code } = issueClaim({ ...base, ownerId: null, profileId: null, transfer: null, generation: device.generation + 1 }, rng);
   return { device: withClaim, newClaimCode: code };
 }
 
