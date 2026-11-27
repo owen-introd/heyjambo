@@ -65,7 +65,7 @@ export function simulate(arrivalsPerDay, cfg = {}) {
     const works = (d % 7) < workDays;
     let teamCap = works ? cap.teamCapacity : 0; let ovCap = works ? cap.overflowCapacity : 0;
     let done = 0;
-    if (works && (queue.length || teamCap)) workingDays += 1;
+    if (works && queue.length) workingDays += 1;   // a staffed day is billed only when there was work in the queue (no idle trailing day)
     while ((teamCap > 0 || ovCap > 0) && queue.length) {
       const batch = queue[0];
       const takeTeam = Math.min(teamCap, batch.n); batch.n -= takeTeam; teamCap -= takeTeam;

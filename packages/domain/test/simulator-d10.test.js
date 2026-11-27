@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate, burst, dailyCapacity, staffForSla } from '../src/simulator.js';
+import { simulate, burst, dailyCapacity, staffForSla, DEFAULTS } from '../src/simulator.js';
 
 test('defaults are unchanged: 1,000 orders in a day, one person, still 15 calendar days (regression)', () => {
   const r = simulate(burst(1000, 24), { staff: 1 });
@@ -46,3 +46,13 @@ test('units per order scale inventory use: 2 units per order exhausts stock twic
 });
 
 test('staffForSla still works with the new model', () => { assert.equal(staffForSla(burst(1000, 24)), 5); });
+
+test('labour is charged only for days that had work: clearing on the last arrival day does not bill an extra idle day', () => {
+  const perDay = DEFAULTS.hoursPerDay * DEFAULTS.laborCostPerHour;            // one person-day
+  const r = simulate(burst(100, 1), { staff: 3 });                            // 100 orders in an hour, three people clear it on day 1
+  assert.equal(r.daysToClear, 1);
+  assert.equal(r.costs.labour, Math.round(3 * perDay * 1));                   // 1 working day, not 2
+  const slow = simulate(burst(100, 1), { staff: 1 });                         // one person needs 2 days
+  assert.equal(slow.daysToClear, 2);
+  assert.equal(slow.costs.labour, Math.round(1 * perDay * 2));
+});
