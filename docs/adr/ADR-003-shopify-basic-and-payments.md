@@ -16,7 +16,7 @@ No Shopify store for HeyJambo could be inspected from the connected sources, so 
 3. Configure one location, Austin, with tracked inventory.
 4. Catalog: Card `JMB-CRD-SIG`, Dot `JMB-DOT-SIG`, Band `JMB-BND-SIG`, Custom Card `JMB-CRD-CUS`; bundle `JMB-BDL-SIG` created in the Shopify admin. Signature Black first. No Ring, Key, Charm, Stand or other family at launch.
 5. Indicative prices: Card $29.99, Dot $19.99, Band $29.99, Custom Card $49.99. The founder approves prices before publishing.
-6. Prepare, not publish: product import file, shipping profile table, tax settings checklist, notification templates, policy drafts.
+6. Prepare, not publish: product import file, shipping profile table, tax settings checklist, and an outline of the policy decisions (return window, who pays return shipping, preorder cancellation, personalised-item terms). **Legal policy text is not written by engineering**: it comes from Shopify's generated starter policies and counsel's review.
 
 ## 3. Alternatives considered
 
@@ -58,7 +58,7 @@ $39 a month for the plan (introductory pricing, where eligible, is lower). Payme
 1. Founder creates the store and selects Basic (account creation and any agreement acceptance are the founder's).
 2. Complete Payments verification through the provider.
 3. Import the draft product file; set weights, images and cost per item from real inputs.
-4. Configure the Austin location, shipping profiles, tax, notification templates and policies.
+4. Configure the Austin location, shipping profiles, tax and notification templates; load policies only after counsel's review.
 5. Create the bundle in the admin.
 6. Create a custom app, set scopes, store tokens in Secrets Manager.
 

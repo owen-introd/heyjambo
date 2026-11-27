@@ -33,6 +33,7 @@ Tying every promise to a supplier-confirmed quantity and date keeps the business
 
 ## 5. Technical consequences
 
+- **One writer per fact (resolves a tension between D-1 and D-6).** D-1 makes Shopify the owner of inventory, while D-6 needs JAMBO-computed allocations. The split is: **Shopify owns physical on-hand quantity at the Austin location**, adjusted when the warehouse counts, receives or ships. **JAMBO owns what Shopify cannot hold**: supplier-confirmed inbound, preorder caps and open preorders, waitlist, damaged and under-inspection classification, safety stock, and the per-channel allocation and buffer. JAMBO mirrors Shopify's on-hand through webhooks, derives ATP, and pushes channel quantities outward. Damaged and quarantine changes are written to Shopify as reason-coded adjustments by JAMBO, the only other writer. If the two disagree, Shopify's on-hand wins and JAMBO raises a drift alert for a person. **The founder should confirm this split**, because it decides which system a stock count is entered into.
 - Implemented in the domain package (`inventory.js`) and PostgreSQL (`001_schema.sql`, `003_seed_catalog.sql`): ledger, reservations, preorders, waitlist, alerts.
 - The reconcile job runs every 15 minutes through EventBridge, comparing Shopify, marketplace and JAMBO quantities and raising an alert on drift.
 - Concurrency tests run real parallel sessions (pgbench) against the reservation path and a preorder-cap path.
@@ -53,6 +54,7 @@ No extra infrastructure beyond the platform database in ADR-005. Safety stock an
 ## 9. Dependencies
 
 - Supplier quotation, minimum order quantity, confirmed quantities and dated commitments (none exist in the files reviewed).
+- Founder confirmation of the inventory system-of-record split above.
 - Shopify inventory location and the bundle configuration (ADR-003).
 - ShipStation SKU barcodes (ADR-004).
 - Counsel review of the preorder and delay-notice wording.
