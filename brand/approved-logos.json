@@ -1,5 +1,5 @@
 {
-  "_comment": "SHA-256 of the founder-approved logo files (Drive: 02 Brand Kit, Logo_SHA256.json). Hashes only: the logo files themselves are NOT stored in this repository. A logo is never redrawn, recolored or regenerated; any JAMBO_*.svg/png committed here must match one of these hashes.",
+  "_comment": "SHA-256 of the founder-approved logo files (Drive: 02 Brand Kit, Logo_SHA256.json). The only copies of the logo files in this repository are the byte-identical ones in apps/storefront/public/brand (hash-checked here and in the storefront tests). This repository is currently PUBLIC, so those marks are public until it moves to a private organization. A logo is never redrawn, recolored or regenerated; any JAMBO_*.svg/png committed here must match one of these hashes.",
   "source": "Drive: Jmb / Brand Kit / Logo_SHA256.json",
   "files": {
     "JAMBO_Primary_Black_Wordmark.svg": "a643bf09ee5a6e57fb347a5951d0c8a8eb869f7fdf8f240632effc6ffba556cc",

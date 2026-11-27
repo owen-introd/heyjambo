@@ -1,0 +1,10 @@
+[
+  { "handle": "card", "sku": "JMB-CRD-SIG", "name": "JAMBO Card", "kind": "Card", "colour": "Signature Black", "priceCents": 2999,
+    "summary": "The everyday option for introductions.", "personalized": false },
+  { "handle": "dot", "sku": "JMB-DOT-SIG", "name": "JAMBO Dot", "kind": "Dot", "colour": "Signature Black", "priceCents": 1999,
+    "summary": "The compact option for places a card will not go.", "personalized": false },
+  { "handle": "band", "sku": "JMB-BND-SIG", "name": "JAMBO Band", "kind": "Band", "colour": "Signature Black", "priceCents": 2999,
+    "summary": "The wearable option, always with you.", "personalized": false },
+  { "handle": "custom-card", "sku": "JMB-CRD-CUS", "name": "JAMBO Custom Card", "kind": "Personalized Card", "colour": "Signature Black", "priceCents": 4999,
+    "summary": "A Card with your name, business and title on it.", "personalized": true }
+]

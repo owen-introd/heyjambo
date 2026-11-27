@@ -1,0 +1,19 @@
+{
+  "_source": "Drive: Jmb / Brand Kit / jambo.tokens.json (founder-approved palette). The palette is black, red, green and white; the storefront uses these values only.",
+  "colors": {
+    "brand.red": "#ED0925",
+    "brand.green": "#009B36",
+    "background": "#0A0A0A",
+    "surface": "#18181B",
+    "text.primary": "#FFFFFF",
+    "text.muted": "#B8B8BC",
+    "border": "#333333",
+    "action.accessible": "#D40820",
+    "success.text.on.light": "#00772A"
+  },
+  "typography": { "display": "Montserrat", "body": "Inter" },
+  "spacingBasePx": 8,
+  "radiusCardPx": 16,
+  "radiusButton": "9999px",
+  "logoVersion": "1.0"
+}

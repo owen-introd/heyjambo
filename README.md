@@ -9,7 +9,7 @@ HeyJambo Inc. platform: permanent NFC and QR resolution, device lifecycle, inven
 | Class | State |
 |---|---|
 | Designed | Yes. Seven ADRs in `docs/adr`, diagrams in `docs/architecture` |
-| Implemented (local tests only) | Domain logic, permanent resolver, webhook receiver, storefront client, SQL schema, AWS CDK stacks |
+| Implemented (local tests only) | Domain logic, permanent resolver, webhook receiver, storefront client, storefront preview site, SQL schema, AWS CDK stacks |
 | Configured | **None.** No Shopify, ShipStation, AWS, DNS or marketplace account was accessible |
 | Sandbox tested / Production deployed / Production verified | **None.** Nothing is deployed. No AWS resource exists. No chip has been encoded |
 
@@ -18,6 +18,7 @@ HeyJambo Inc. platform: permanent NFC and QR resolution, device lifecycle, inven
 ```
 apps/edge-resolver      hello.heyjambo.com resolver (CloudFront -> API Gateway -> Lambda -> DynamoDB)
 apps/webhook-receiver   api.heyjambo.com webhook intake (verify HMAC, enqueue to SQS, acknowledge fast)
+apps/storefront         HeyJambo.com storefront (static, brand-token driven; PREVIEW only, not deployed)
 apps/core-api, core-worker, portal   not built (placeholders)
 packages/domain         tokens, device lifecycle, orders, inventory and preorders, webhooks, artwork, simulator, PostgreSQL schema and tests
 packages/storefront-client   headless Shopify Storefront API client (mock-tested only)
