@@ -54,7 +54,11 @@ jobs:
       - name: Lint CloudFormation
         run: |
           pip install cfn-lint
-          cfn-lint -i W3005 infra/cdk.out/*.template.json
+          # Template paths must come BEFORE -i: -i accepts many values and would otherwise swallow the file names and lint nothing.
+          shopt -s nullglob
+          files=(infra/cdk.out/*.template.json)
+          [ ${#files[@]} -ge 3 ] || { echo "expected at least 3 synthesized templates, found ${#files[@]}"; exit 1; }
+          cfn-lint "${files[@]}" -i W3005
   secret-scan:
     name: secret-scan
     runs-on: ubuntu-24.04
