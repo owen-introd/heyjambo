@@ -9,7 +9,7 @@ Do these in the GitHub web UI. Engineering cannot create organizations.
    - Default branch `main`; **branch protection** on `main`: require pull request, 1 approval, status checks (`unit`, `database`, `secret-scan`), no force-push, no deletion.
    - Enable **secret scanning and push protection**, **Dependabot alerts**, and (if offered on the plan) code scanning.
    - Actions: allow GitHub-authored and verified actions only.
-5. Edit `.github/CODEOWNERS` with real owners; then require Code Owner review.
+5. `.github/CODEOWNERS` names Owen (`@owen-introd`) for the whole repository. Replace or extend it when the HeyJambo organization and teams exist. Note: with a single owner who is also the author, requiring Code Owner review blocks merging your own pull requests unless an admin bypass is allowed; add a second reviewer before enabling that setting.
 6. Give Claude Code (this session) access only to this repository through the Claude GitHub App: install it on the org and select **only** `jambo`.
 7. Tell Claude the exact `org/jambo` name. Claude then attaches the repository and pushes the prepared first commit on a branch for review.
 

@@ -1,5 +1,7 @@
-# Set real owners after the HeyJambo organization exists, then enable 'Require review from Code Owners'.
-# Example (replace with real handles or teams):
-# *                 @HEYJAMBO_ORG/founders
-# /db/              @HEYJAMBO_ORG/founders
-# /docs/adr/        @HEYJAMBO_ORG/founders
+# Code owners: GitHub requests a review from these owners automatically.
+# Pattern order matters: the LAST matching pattern wins.
+*                        @owen-introd
+/.github/                @owen-introd
+/docs/adr/               @owen-introd
+/packages/domain/sql/    @owen-introd
+/infra/                  @owen-introd
