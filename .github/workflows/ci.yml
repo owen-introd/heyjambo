@@ -1,9 +1,10 @@
-# STATUS: written, NOT yet executed on GitHub. The first run is its test. Review and pin action versions by commit SHA before production use.
+# STATUS: the earlier v1 of this workflow (unit, database, secret-scan) passed on GitHub. THIS version (adds infra synth, cfn-lint, brand checks,
+# gitleaks CLI) has not been shown to pass until a run is recorded. Pin action versions by commit SHA before production use.
 name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'feat/**', 'chore/**', 'fix/**']
 permissions:
   contents: read
 concurrency:
