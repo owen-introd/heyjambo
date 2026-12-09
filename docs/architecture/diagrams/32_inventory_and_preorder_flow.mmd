@@ -1,0 +1,16 @@
+%% STATUS: IMPLEMENTED (local tests only) in packages/domain/src/inventory.js. Not connected to Shopify. No supplier commitment exists, so no preorder can open.
+flowchart TD
+  ORD["Customer wants SKU on a channel"] --> ATP{"ATP above 0? ATP = eligible on-hand - reserved - safety stock"}:::exists
+  ATP -->|yes| RES["Reserve (transaction + SKU lock). Mode: in stock"]:::exists
+  ATP -->|no| CH{"Channel is Shopify?"}:::exists
+  CH -->|no: Amazon or TikTok| OUT["Not offered. Physical stock only"]:::exists
+  CH -->|yes| SUP{"Confirmed inbound minus open preorders above 0, with supplier-confirmed date?"}:::exists
+  SUP -->|yes| PRE["Preorder at supplier date + buffer. Reported separately"]:::exists
+  SUP -->|no| WL["Waitlist: email only. NOT a sale. No promise"]:::exists
+  PRE -. units arrive and pass inspection .-> ALLOC["Oldest preorders allocated first"]:::exists
+  SLIP["Supplier date slips past promise"]:::proposed -.-> NOTE["Notify, offer cancel and refund (counsel wording)"]:::proposed
+  SUPQ["Supplier commitment: NONE EXISTS"]:::absent -.-> SUP
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

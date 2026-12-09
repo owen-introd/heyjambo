@@ -1,0 +1,19 @@
+%% STATUS: DESIGNED. Resolver implemented locally. No DNS record exists. Chips are NOT encoded. Encoding gate CLOSED.
+flowchart TB
+  CHIP["NFC chip or QR code: https://hello.heyjambo.com/t/TOKEN or /q/TOKEN. Token only. No personal data. No claim code"]:::proposed
+  DNS["Cloudflare DNS: hello CNAME to CloudFront (DNS only)"]:::unknown
+  CF["CloudFront + ACM certificate"]:::proposed
+  RES["Resolver Lambda (fail soft)"]:::proposed
+  TBL[("Route table")]:::proposed
+  CHIP --> DNS --> CF --> RES --> TBL
+  RES -->|active + public profile| PROF["302 owner profile"]:::proposed
+  RES -->|unclaimed| ACT["302 activation page"]:::proposed
+  RES -->|lost / suspended / revoked| LST["lost / paused / revoked page"]:::proposed
+  RES -->|unknown or malformed| NF["404 page"]:::proposed
+  RES -->|store error| HELLO["friendly hello page - never an error"]:::proposed
+  GATE{"Encoding gate: domain, certs, resolver, DNS, golden test, outage drill, 4+ phones, manifest reconcile, activation test, founder written approval"}:::absent
+  GATE -. all 10 must pass .-> FACT["Factory encoding. IRREVERSIBLE"]:::absent
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

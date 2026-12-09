@@ -1,0 +1,25 @@
+%% STATUS: DESIGNED. One writer per fact.
+flowchart TB
+  subgraph SH["Shopify owns"]
+    A1["Catalog, prices, bundles"]:::proposed
+    A2["Cart, checkout, payments, orders"]:::proposed
+    A3["Physical on-hand at Austin"]:::proposed
+    A4["Discounts, refunds, returns"]:::proposed
+  end
+  subgraph JM["JAMBO owns"]
+    B1["Identity, tokens, device lifecycle, claim"]:::proposed
+    B2["Profiles and usernames"]:::proposed
+    B3["Inbound commitments, preorders, waitlist, allocations, damaged and quarantine"]:::proposed
+    B4["Personalization jobs and artwork"]:::proposed
+  end
+  subgraph SSX["ShipStation executes"]
+    C1["Labels, tracking, manifests"]:::proposed
+  end
+  A3 -->|webhook mirror| B3
+  B3 -->|channel quantity, reason-coded adjustments| A3
+  A2 -->|webhooks| B3
+  C1 -->|fulfillment facts| A2
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;

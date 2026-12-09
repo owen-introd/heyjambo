@@ -1,0 +1,44 @@
+%% STATUS: DESIGNED and synthesised (CDK, cfn-lint clean, 17 assertions, CI green). NOTHING DEPLOYED. Amber = designed, not deployed. Grey = unknown. Red = absent.
+flowchart LR
+  subgraph Edge["Edge"]
+    CF["CloudFront hello.heyjambo.com"]:::proposed
+    APIGW1["API Gateway HTTP API resolver"]:::proposed
+  end
+  subgraph Resolver["Resolver stack - independent of Shopify and Core"]
+    L1["Lambda resolver Node 22 arm64"]:::proposed
+    DDB[("DynamoDB route table PITR")]:::proposed
+  end
+  subgraph Platform["Platform stack"]
+    APIGW2["API Gateway api.heyjambo.com /v1/webhooks"]:::proposed
+    L2["Lambda webhook receiver"]:::proposed
+    SQS["SQS inbox + DLQ, outbox + DLQ, reconcile + DLQ"]:::proposed
+    EB["EventBridge every 15 min"]:::proposed
+    W["Core worker NOT BUILT"]:::absent
+    RDS[("RDS PostgreSQL 16 t4g.micro private, prod only")]:::proposed
+    S3[("S3 artwork versioned")]:::proposed
+    SEC["Secrets Manager"]:::proposed
+  end
+  subgraph Found["Foundation stack - once per account"]
+    BUD["Budgets 50 / 75 / 100 + anomaly detection"]:::proposed
+    CT["CloudTrail"]:::proposed
+    OIDC["GitHub OIDC deploy roles"]:::proposed
+  end
+  CER["ACM certificate hello + api"]:::proposed
+  PHONE["Phone tap"] --> CF --> APIGW1 --> L1 --> DDB
+  SHOP["Shopify webhooks"] --> APIGW2 --> L2 --> SQS
+  L2 -.reads secret.-> SEC
+  EB --> SQS
+  SQS --> W
+  W -.-> RDS
+  W -.-> DDB
+  CER -.-> CF
+  CER -.-> APIGW2
+  GH["GitHub Actions OIDC"] -.-> OIDC
+  CLOUD["AWS account and credits: UNKNOWN"]:::unknown
+  DNS["Cloudflare DNS: records NOT ADDED"]:::unknown
+  DNS -.-> CF
+  DNS -.-> APIGW2
+classDef exists fill:#d9f2e0,stroke:#2e7d32,color:#111;
+classDef unknown fill:#eeeeee,stroke:#777,stroke-dasharray:4 3,color:#333;
+classDef proposed fill:#fff4d6,stroke:#b26a00,stroke-dasharray:2 2,color:#111;
+classDef absent fill:#fde0e0,stroke:#b71c1c,stroke-dasharray:1 3,color:#111;
