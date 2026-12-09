@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
@@ -130,9 +131,16 @@ test('performance budget: tiny CSS and JS, two self-hosted fonts, light pages', 
 
 test('a LIVE build fails closed without Shopify config, variant ids and published policies, and leaves dist untouched', () => {
   const before = readFileSync(join(dist, 'index.html'), 'utf8');
-  const r = spawnSync('node', ['src/build.mjs'], { cwd: root, env: { ...process.env, SITE_MODE: 'live', SHOPIFY_SHOP_DOMAIN: '', SHOPIFY_STOREFRONT_TOKEN: '' }, encoding: 'utf8' });
+  const emptyMap = join(mkdtempSync(join(tmpdir(), 'jambo-variants-')), 'empty.json'); writeFileSync(emptyMap, '{}');
+  const r = spawnSync('node', ['src/build.mjs'], { cwd: root, env: { ...process.env, SITE_MODE: 'live', SHOPIFY_SHOP_DOMAIN: '', SHOPIFY_STOREFRONT_TOKEN: '', SHOPIFY_VARIANTS_FILE: emptyMap }, encoding: 'utf8' });
   assert.notEqual(r.status, 0); assert.match(r.stderr, /Cannot build a LIVE site/); assert.match(r.stderr, /SHOPIFY_SHOP_DOMAIN/); assert.match(r.stderr, /policiesPublished/); assert.match(r.stderr, /JMB-CRD-SIG/);
   assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), before, 'a failed live build must not damage the existing output');
+});
+
+test('the committed Shopify variant mapping covers every catalog SKU with a well-formed variant id', () => {
+  const map = JSON.parse(readFileSync(join(root, 'content/shopify-variants.json'), 'utf8'));
+  for (const p of catalog) assert.match(map[p.sku] || '', /^gid:\/\/shopify\/ProductVariant\/\d+$/, `${p.sku} variant id`);
+  assert.deepEqual(Object.keys(map).sort(), catalog.map((p) => p.sku).sort(), 'no stray SKUs in the mapping');
 });
 
 test('personalization page: three labelled fields, length limits, illustrative-only disclaimer, no logo upload on the page', () => {

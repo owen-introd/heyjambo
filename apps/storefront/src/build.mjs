@@ -12,7 +12,8 @@ const repo = resolve(root, '../..');
 const dist = join(root, 'dist');
 if (!dist.endsWith('/apps/storefront/dist')) throw new Error('refusing to clean an unexpected path: ' + dist);
 const catalog = JSON.parse(readFileSync(join(root, 'content/catalog.json'), 'utf8'));
-const variants = JSON.parse(readFileSync(join(root, 'content/shopify-variants.json'), 'utf8'));
+// SHOPIFY_VARIANTS_FILE exists so tests can exercise the fail-closed gate with an empty mapping; the default is the committed file.
+const variants = JSON.parse(readFileSync(process.env.SHOPIFY_VARIANTS_FILE ? resolve(process.env.SHOPIFY_VARIANTS_FILE) : join(root, 'content/shopify-variants.json'), 'utf8'));
 const tokens = JSON.parse(readFileSync(join(repo, 'brand/jambo.tokens.json'), 'utf8'));
 const hash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
 
