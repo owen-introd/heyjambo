@@ -12,6 +12,8 @@ const cwActions = require('aws-cdk-lib/aws-cloudwatch-actions');
 const sns = require('aws-cdk-lib/aws-sns');
 const subs = require('aws-cdk-lib/aws-sns-subscriptions');
 const wafv2 = require('aws-cdk-lib/aws-wafv2');
+const events = require('aws-cdk-lib/aws-events');
+const eventTargets = require('aws-cdk-lib/aws-events-targets');
 
 // PERMANENT NFC/QR resolver for https://hello.heyjambo.com. Deliberately independent of Shopify AND of the Core database:
 // CloudFront -> API Gateway HTTP API -> Lambda -> DynamoDB route table. If the storefront or Core is down, taps still work.
@@ -76,6 +78,26 @@ class ResolverStack extends cdk.Stack {
     alarm('resolver-throttles', fn.metricThrottles({ period: cdk.Duration.minutes(5) }), 1, 3, 'Resolver Lambda throttled');
     alarm('resolver-latency-p95', fn.metricDuration({ period: cdk.Duration.minutes(5), statistic: 'p95' }), 1000, 3, 'Resolver p95 duration over 1s');
     alarm('resolver-api-5xx', new cw.Metric({ namespace: 'AWS/ApiGateway', metricName: '5xx', dimensionsMap: { ApiId: api.apiId }, statistic: 'Sum', period: cdk.Duration.minutes(5) }), 5, 2, 'Resolver API 5xx responses');
+
+    // Synthetic check (BL-05): every minute, from outside, /healthz and an unknown-token tap through the PUBLIC hostname. OFF by default because it
+    // fails until the DNS CNAME exists (FA-008); enable with -c syntheticCheck=true once hello.heyjambo.com resolves.
+    if (props.syntheticCheck) {
+      const checkFn = new lambda.Function(this, 'SyntheticCheck', {
+        functionName: `jambo-${props.envName}-synthetic-check`, runtime: lambda.Runtime.NODEJS_22_X, architecture: lambda.Architecture.ARM_64, handler: 'index.handler',
+        code: lambda.Code.fromAsset(path.join(__dirname, '../../apps/synthetic-check/dist')), memorySize: 128, timeout: cdk.Duration.seconds(15),
+        logGroup: new logs.LogGroup(this, 'SyntheticLogs', { retention: logs.RetentionDays.ONE_WEEK, removalPolicy: cdk.RemovalPolicy.DESTROY }),
+        environment: { CHECK_HOST: props.helloDomain, ENV_NAME: props.envName },
+      });
+      new events.Rule(this, 'SyntheticSchedule', { ruleName: `jambo-${props.envName}-synthetic-1m`, schedule: events.Schedule.rate(cdk.Duration.minutes(1)), targets: [new eventTargets.LambdaFunction(checkFn)] });
+      for (const check of ['healthz', 'unknown_token_fails_soft']) {
+        new cw.Alarm(this, `Synthetic-${check}`, {
+          alarmName: `jambo-${props.envName}-synthetic-${check}`,
+          metric: new cw.Metric({ namespace: 'JAMBO', metricName: 'CheckSuccess', dimensionsMap: { Env: props.envName, Check: check }, statistic: 'Minimum', period: cdk.Duration.minutes(1) }),
+          threshold: 1, evaluationPeriods: 3, datapointsToAlarm: 3, comparisonOperator: cw.ComparisonOperator.LESS_THAN_THRESHOLD, treatMissingData: cw.TreatMissingData.BREACHING,
+          alarmDescription: `Public resolver check "${check}" failed 3 minutes running (runbook: resolver outage). Missing data counts as failure.`,
+        }).addAlarmAction(new cwActions.SnsAction(topic));
+      }
+    }
 
     new cdk.CfnOutput(this, 'HelloCnameTarget', { value: distribution.distributionDomainName, description: 'Create CNAME hello.heyjambo.com -> this value at the DNS provider (DNS only, no proxy)' });
     new cdk.CfnOutput(this, 'RoutesTableName', { value: table.tableName });

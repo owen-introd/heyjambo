@@ -60,6 +60,14 @@ jobs:
           files=(infra/cdk.out/*.template.json)
           [ ${#files[@]} -ge 3 ] || { echo "expected at least 3 synthesized templates, found ${#files[@]}"; exit 1; }
           cfn-lint "${files[@]}" -i W3005
+      - name: Synthesize and lint the opt-in stacks (custom storefront, synthetic check, foundation)
+        working-directory: infra
+        run: |
+          npx cdk synth --quiet -c env=prod -c githubRepo=OWNER/REPO -c storefront=true -c syntheticCheck=true -c foundation=true -o cdk.out.optin
+          shopt -s nullglob
+          files=(cdk.out.optin/*.template.json)
+          [ ${#files[@]} -ge 5 ] || { echo "expected at least 5 templates, found ${#files[@]}"; exit 1; }
+          cfn-lint "${files[@]}" -i W3005
   secret-scan:
     name: secret-scan
     runs-on: ubuntu-24.04

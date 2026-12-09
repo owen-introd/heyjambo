@@ -1,0 +1,11 @@
+{
+  "name": "@jambo/core-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Webhook queue worker: consumes the SQS webhook queue, dedupes, mirrors Shopify orders, refunds and inventory levels. Local tests only until deployed.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node ../../scripts/bundle.mjs apps/core-worker/src/index.js apps/core-worker/dist/index.mjs"
+  }
+}

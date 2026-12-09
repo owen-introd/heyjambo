@@ -1,0 +1,11 @@
+{
+  "name": "@jambo/synthetic-check",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One-minute synthetic check of the permanent resolver host. Emits CloudWatch EMF metrics. Local tests only until deployed.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node ../../scripts/bundle.mjs apps/synthetic-check/src/index.js apps/synthetic-check/dist/index.mjs"
+  }
+}

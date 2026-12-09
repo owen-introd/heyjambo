@@ -4,6 +4,9 @@ const ec2 = require('aws-cdk-lib/aws-ec2');
 const rds = require('aws-cdk-lib/aws-rds');
 const s3 = require('aws-cdk-lib/aws-s3');
 const sqs = require('aws-cdk-lib/aws-sqs');
+const dynamodb = require('aws-cdk-lib/aws-dynamodb');
+const iam = require('aws-cdk-lib/aws-iam');
+const { SqsEventSource } = require('aws-cdk-lib/aws-lambda-event-sources');
 const events = require('aws-cdk-lib/aws-events');
 const targets = require('aws-cdk-lib/aws-events-targets');
 const lambda = require('aws-cdk-lib/aws-lambda');
@@ -17,7 +20,8 @@ const sns = require('aws-cdk-lib/aws-sns');
 
 // JAMBO proprietary platform foundation: durable webhook intake, queues with dead-letter queues, scheduled reconciliation, artwork storage,
 // and (prod, optional) PostgreSQL. No NAT gateway and no load balancer: they alone would eat a third of the $100/month budget.
-// The Core API and workers (ECS Fargate) are NOT defined yet because that code does not exist; add them with the first Core release.
+// The webhook worker (Lambda, SQS-triggered) and its DynamoDB table are defined here. The Core API (ECS Fargate or Lambda) is NOT defined yet
+// because that code does not exist; add it with the first Core release.
 class PlatformStack extends cdk.Stack {
   constructor(scope, id, props) {
     super(scope, id, props);
@@ -56,6 +60,37 @@ class PlatformStack extends cdk.Stack {
     const domain = new apigw.DomainName(this, 'ApiDomain', { domainName: props.apiDomain, certificate: props.certificate });
     new apigw.ApiMapping(this, 'ApiMapping', { api, domainName: domain, stage: webhookStage });
     new cw.Alarm(this, 'ReceiverErrors', { alarmName: `jambo-${props.envName}-webhook-receiver-errors`, metric: receiver.metricErrors({ period: cdk.Duration.minutes(5) }), threshold: 1, evaluationPeriods: 2, comparisonOperator: cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD, treatMissingData: cw.TreatMissingData.NOT_BREACHING }).addAlarmAction(new cwActions.SnsAction(topic));
+
+    // --- webhook worker: SQS -> Lambda -> DynamoDB mirror of orders, refunds and inventory levels (apps/core-worker) ---
+    const core = new dynamodb.Table(this, 'CoreTable', {
+      tableName: `jambo-${props.envName}-core`, partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING }, billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true }, timeToLiveAttribute: 'ttl', deletionProtection: prod, removalPolicy: removal,
+    });
+    const workerLogs = new logs.LogGroup(this, 'WorkerLogs', { retention: logs.RetentionDays.ONE_MONTH, removalPolicy: removal });
+    const worker = new lambda.Function(this, 'WebhookWorker', {
+      functionName: `jambo-${props.envName}-webhook-worker`, runtime: lambda.Runtime.NODEJS_22_X, architecture: lambda.Architecture.ARM_64, handler: 'index.handler',
+      code: lambda.Code.fromAsset(path.join(__dirname, '../../apps/core-worker/dist')), memorySize: 256, timeout: cdk.Duration.seconds(20), logGroup: workerLogs,
+      environment: { CORE_TABLE: core.tableName },
+    });
+    core.grantReadWriteData(worker);
+    worker.addEventSource(new SqsEventSource(webhooks.queue, { batchSize: 10, maxBatchingWindow: cdk.Duration.seconds(5), reportBatchItemFailures: true, maxConcurrency: 5 }));
+    new cw.Alarm(this, 'WorkerErrors', { alarmName: `jambo-${props.envName}-webhook-worker-errors`, metric: worker.metricErrors({ period: cdk.Duration.minutes(5) }), threshold: 1, evaluationPeriods: 2, comparisonOperator: cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD, treatMissingData: cw.TreatMissingData.NOT_BREACHING }).addAlarmAction(new cwActions.SnsAction(topic));
+    // An order that cannot be mirrored (unmapped SKU, cancel after ship, bad payload) needs a person, so any such log line alarms.
+    const exceptionMetric = new logs.MetricFilter(this, 'OrderExceptionFilter', { logGroup: workerLogs, metricNamespace: 'JAMBO', metricName: `OrderException-${props.envName}`, filterPattern: logs.FilterPattern.stringValue('$.event', '=', 'order_exception'), metricValue: '1' });
+    new cw.Alarm(this, 'OrderExceptions', { alarmName: `jambo-${props.envName}-order-exception`, metric: exceptionMetric.metric({ statistic: 'Sum', period: cdk.Duration.minutes(5) }), threshold: 1, evaluationPeriods: 1, comparisonOperator: cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD, treatMissingData: cw.TreatMissingData.NOT_BREACHING, alarmDescription: 'An order needs an operator (runbook: order exception)' }).addAlarmAction(new cwActions.SnsAction(topic));
+    new cdk.CfnOutput(this, 'CoreTableName', { value: core.tableName });
+
+    // --- waitlist: POST api.heyjambo.com/v1/waitlist (apps/waitlist). Write-only access: it can create signups and bump a counter, never read the list. ---
+    const siteOrigins = [props.storefrontDomain, props.wwwDomain].filter(Boolean).map((h) => `https://${h}`);
+    const waitlist = new lambda.Function(this, 'WaitlistFunction', {
+      functionName: `jambo-${props.envName}-waitlist`, runtime: lambda.Runtime.NODEJS_22_X, architecture: lambda.Architecture.ARM_64, handler: 'index.handler',
+      code: lambda.Code.fromAsset(path.join(__dirname, '../../apps/waitlist/dist')), memorySize: 128, timeout: cdk.Duration.seconds(5),
+      logGroup: new logs.LogGroup(this, 'WaitlistLogs', { retention: logs.RetentionDays.ONE_MONTH, removalPolicy: removal }),
+      environment: { CORE_TABLE: core.tableName, ALLOWED_ORIGINS: siteOrigins.join(','), IP_HASH_SALT: props.ipHashSalt },
+    });
+    waitlist.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:PutItem', 'dynamodb:UpdateItem'], resources: [core.tableArn] }));
+    api.addRoutes({ path: '/v1/waitlist', methods: [apigw.HttpMethod.POST, apigw.HttpMethod.OPTIONS], integration: new HttpLambdaIntegration('WaitlistIntegration', waitlist) });
+    new cw.Alarm(this, 'WaitlistErrors', { alarmName: `jambo-${props.envName}-waitlist-errors`, metric: waitlist.metricErrors({ period: cdk.Duration.minutes(5) }), threshold: 1, evaluationPeriods: 2, comparisonOperator: cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD, treatMissingData: cw.TreatMissingData.NOT_BREACHING }).addAlarmAction(new cwActions.SnsAction(topic));
 
     // --- PostgreSQL (prod by default; elsewhere only on request, because staging is ephemeral) ---
     if (props.deployDatabase) {

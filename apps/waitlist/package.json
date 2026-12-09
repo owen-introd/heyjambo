@@ -1,0 +1,11 @@
+{
+  "name": "@jambo/waitlist",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "POST /v1/waitlist: consented, deduplicated waitlist signups. A waitlist is not a sale (decision D-6). Local tests only until deployed.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node ../../scripts/bundle.mjs apps/waitlist/src/index.js apps/waitlist/dist/index.mjs"
+  }
+}

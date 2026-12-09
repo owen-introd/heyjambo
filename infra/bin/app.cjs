@@ -5,8 +5,9 @@ const { FoundationStack } = require('../lib/foundation-stack.cjs');
 const { CertificateStack } = require('../lib/certificate-stack.cjs');
 const { ResolverStack } = require('../lib/resolver-stack.cjs');
 const { PlatformStack } = require('../lib/platform-stack.cjs');
+const { StorefrontStack } = require('../lib/storefront-stack.cjs');
 const { applyTags } = require('../lib/tags.cjs');
-const { hostnamesFor } = require('../lib/config.cjs');
+const { hostnamesFor, storefrontHostnamesFor } = require('../lib/config.cjs');
 
 const app = new cdk.App();
 const env = app.node.tryGetContext('env') || 'staging';
@@ -25,6 +26,8 @@ const props = {
   deployDatabase: String(ctx('deployDatabase', env === 'prod' ? 'true' : 'false')) === 'true',
   multiAz: String(ctx('multiAz', 'false')) === 'true',
   ...hostnamesFor(env),
+  ...storefrontHostnamesFor(env),
+  syntheticCheck: String(ctx('syntheticCheck', 'false')) === 'true',
   shopifyShopDomain: ctx('shopifyShopDomain', ''),
   ipHashSalt: ctx('ipHashSalt', 'set-at-deploy'),
 };
@@ -34,4 +37,6 @@ if (String(ctx('foundation', 'false')) === 'true') { const f = new FoundationSta
 const certs = new CertificateStack(app, `jambo-${env}-certificates`, { ...common, ...props });
 const resolver = new ResolverStack(app, `jambo-${env}-resolver`, { ...common, ...props, certificate: certs.certificate });
 const platform = new PlatformStack(app, `jambo-${env}-platform`, { ...common, ...props, certificate: certs.certificate });
+// The custom storefront claims heyjambo.com: only when explicitly chosen as the launch path (FA-036). Never by default.
+if (String(ctx('storefront', 'false')) === 'true') { const sf = new StorefrontStack(app, `jambo-${env}-storefront`, { ...common, ...props }); applyTags(sf, env); }
 for (const s of [certs, resolver, platform]) applyTags(s, env);

@@ -12,3 +12,4 @@ coverage/
 .dev.vars
 cdk.out/
 dist/
+cdk.out.optin/

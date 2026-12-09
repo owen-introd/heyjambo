@@ -4,9 +4,9 @@
   "license": "UNLICENSED",
   "description": "HeyJambo Inc. monorepo. Proprietary. License is a founder and counsel decision.",
   "scripts": {
-    "test": "npm --prefix packages/domain test && npm --prefix packages/storefront-client test && npm --prefix apps/edge-resolver test && npm --prefix apps/webhook-receiver test && npm --prefix apps/storefront test",
+    "test": "npm --prefix packages/domain test && npm --prefix packages/storefront-client test && npm --prefix apps/edge-resolver test && npm --prefix apps/webhook-receiver test && npm --prefix apps/core-worker test && npm --prefix apps/synthetic-check test && npm --prefix apps/waitlist test && npm --prefix apps/storefront test",
     "test:db": "npm --prefix packages/domain run test:db",
-    "build:lambdas": "node scripts/bundle.mjs apps/edge-resolver/src/index.js apps/edge-resolver/dist/index.mjs && node scripts/bundle.mjs apps/webhook-receiver/src/index.js apps/webhook-receiver/dist/index.mjs",
+    "build:lambdas": "node scripts/bundle.mjs apps/edge-resolver/src/index.js apps/edge-resolver/dist/index.mjs && node scripts/bundle.mjs apps/webhook-receiver/src/index.js apps/webhook-receiver/dist/index.mjs && node scripts/bundle.mjs apps/core-worker/src/index.js apps/core-worker/dist/index.mjs && node scripts/bundle.mjs apps/synthetic-check/src/index.js apps/synthetic-check/dist/index.mjs && node scripts/bundle.mjs apps/waitlist/src/index.js apps/waitlist/dist/index.mjs",
     "synth": "npm run build:lambdas && npm --prefix infra run synth"
   },
   "devDependencies": {
